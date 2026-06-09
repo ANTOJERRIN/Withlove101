@@ -216,7 +216,7 @@ async def predict_risk(data: HealthData):
         
         X = np.array([[features[name] for name in FEATURE_NAMES]], dtype=np.float64)
         proba = model.predict_proba(X)
-        probability = float(proba[0, 1]) if proba.shape[1] == 2 else float(proba[0].max())
+        probability = float(proba[0, 0]) if proba.shape[1] == 2 else float(proba[0].max())
         
         risk_level, health_status = classify_risk(probability)
         recommendations = get_recommendations(risk_level, data)
@@ -364,3 +364,47 @@ async def get_feature_info():
             "family_history": {"type": "select", "options": [{"value": 0, "label": "No"}, {"value": 1, "label": "Yes"}], "description": "Family history of heart disease"}
         }
     }
+
+
+class SpecialistRequest(BaseModel):
+    symptoms: str
+
+
+@app.post("/api/wellness/specialist")
+async def get_wellness_specialist(req: SpecialistRequest):
+    """Proxy specialist recommendations to Next.js Wellness App."""
+    import httpx
+    url = "http://127.0.0.1:9003/api/specialist-recommendation"
+    payload = {
+        "symptoms": req.symptoms,
+        "age": "",
+        "gender": "",
+        "location": "",
+        "medicalHistory": "",
+        "duration": "",
+        "severity": ""
+    }
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.post(url, json=payload, timeout=15.0)
+            
+            if response.status_code == 200:
+                data = response.json()
+                recommendations = data.get("recommendations", [])
+                
+                # Transform camelCase keys to snake_case for Flutter app
+                formatted_recs = []
+                for rec in recommendations:
+                    formatted_recs.append({
+                        "specialty": rec.get("specialty", ""),
+                        "urgency": rec.get("urgency", "low"),
+                        "reason": rec.get("reason", ""),
+                        "additional_info": rec.get("additionalInfo") or rec.get("additional_info") or ""
+                    })
+                return formatted_recs
+            else:
+                raise HTTPException(status_code=response.status_code, detail="Failed to get recommendations from Next.js backend")
+    except Exception as e:
+        log.error(f"Specialist proxy error: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Specialist finder offline: {str(e)}")
+
