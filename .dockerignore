@@ -1,0 +1,14 @@
+.git
+.env
+**/.env
+**/.env.*
+.venv
+**/node_modules
+frontend/build
+backend/data
+backend/heart_dataset.csv
+test_reports
+tests
+memory
+**/__pycache__
+**/.pytest_cache

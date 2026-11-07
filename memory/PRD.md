@@ -1,5 +1,17 @@
 # WithLove - Heart Risk Prediction Dashboard
 
+> Updated 7 November 2026: the app has been resumed as an experimental model explorer.
+> The implementation notes below describe the earlier prototype. Current behavior,
+> workload measurements, validation gaps and remaining work are in PRODUCT_REVIEW.md.
+> Startup and configuration are documented in README.md.
+>
+> Current additions: exact input validation, explicit model-class selection,
+> honest error handling, account sessions, private assessment history, deletion,
+> JSON and print reports, a lazy GLB viewer, and clearly labeled educational chat.
+> The supplied model and dataset are not clinically validated; output is not a
+> personal medical risk estimate. The user's stated workflow preference is to
+> proceed autonomously without routine confirmation requests.
+
 ## Original Problem Statement
 Create a healthcare dashboard with AI Heart Risk Prediction, AR Heart Visualization with risk-based colors, and ChatGPT integration for health assistant.
 

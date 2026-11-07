@@ -1,0 +1,14 @@
+{
+  "prediction_requests": 15,
+  "prediction_ms_median": 40.82,
+  "prediction_ms_p95": 60.19,
+  "concurrent_predictions": 8,
+  "prediction_concurrency": 8,
+  "concurrent_prediction_ms_median": 170.61,
+  "deterministic_scores": true,
+  "example_score": 87.24,
+  "health_requests": 16,
+  "health_concurrency": 8,
+  "health_ms_median": 22.22,
+  "note": "Local loopback measurements, not a sustained-load or production capacity guarantee."
+}

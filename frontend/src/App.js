@@ -1,1666 +1,216 @@
-import { useState, useRef, useEffect } from "react";
-import "@/App.css";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./components/ui/card";
-import { Button } from "./components/ui/button";
-import { Input } from "./components/ui/input";
-import { Label } from "./components/ui/label";
-import { Badge } from "./components/ui/badge";
-import { ScrollArea } from "./components/ui/scroll-area";
-import { Separator } from "./components/ui/separator";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/ui/tabs";
-import axios from "axios";
-
-import { 
-  Heart, 
-  Activity, 
-  Gauge, 
-  Droplets, 
-  Scale, 
-  User,
-  Camera,
-  UploadCloud,
-  Send,
-  Bot,
-  CheckCircle2,
-  AlertTriangle,
-  ShieldCheck,
-  Lightbulb,
-  Star,
-  Zap,
-  Menu,
-  X,
-  Footprints,
-  Moon,
-  GlassWater,
-  Flame,
-  Cigarette,
-  Wine,
-  HeartPulse,
-  Stethoscope,
-  Users,
-  Loader2
-} from "lucide-react";
-
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-// Header Component
-const Header = () => {
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/20 glass-effect" data-testid="header">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16 md:h-20">
-          {/* Logo */}
-          <div className="flex items-center gap-3" data-testid="logo">
-            <div className="relative">
-              <Heart className="h-8 w-8 text-[#EF4444] animate-pulse-red" />
-              <div className="absolute inset-0 h-8 w-8 bg-[#EF4444]/20 rounded-full animate-pulse-ring" />
-            </div>
-            <div>
-              <h1 className="text-lg md:text-xl font-bold text-[#0F172A] tracking-tight">WithLove</h1>
-            </div>
-          </div>
-
-          {/* Desktop Nav */}
-          <nav className="hidden md:flex items-center gap-8" data-testid="desktop-nav">
-            <a href="#health-input" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors">Health Data</a>
-            <a href="#visualization" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors">Visualization</a>
-            <a href="#results" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors">Results</a>
-            <a href="#assistant" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors">AI Assistant</a>
-          </nav>
-
-          {/* Emergency CTA */}
-          <div className="hidden md:flex items-center gap-4">
-            <Button 
-              variant="outline" 
-              className="border-[#EF4444] text-[#EF4444] hover:bg-[#EF4444] hover:text-white transition-all"
-              data-testid="emergency-btn"
-            >
-              <Zap className="h-4 w-4 mr-2" />
-              Emergency
-            </Button>
-          </div>
-
-          {/* Mobile Menu Button */}
-          <button 
-            className="md:hidden p-2 rounded-lg hover:bg-slate-100 transition-colors"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            data-testid="mobile-menu-btn"
-          >
-            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
-        </div>
-
-        {/* Mobile Menu */}
-        {mobileMenuOpen && (
-          <div className="md:hidden py-4 border-t border-slate-200 animate-fade-in-up" data-testid="mobile-menu">
-            <nav className="flex flex-col gap-4">
-              <a href="#health-input" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors py-2">Health Data</a>
-              <a href="#visualization" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors py-2">Visualization</a>
-              <a href="#results" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors py-2">Results</a>
-              <a href="#assistant" className="text-sm font-medium text-slate-600 hover:text-[#0D9488] transition-colors py-2">AI Assistant</a>
-              <Separator />
-              <Button variant="outline" className="border-[#EF4444] text-[#EF4444] w-full">
-                <Zap className="h-4 w-4 mr-2" />
-                Emergency
-              </Button>
-            </nav>
-          </div>
-        )}
-      </div>
-    </header>
-  );
-};
-
-// Hero Section
-const HeroSection = () => {
-  return (
-    <section className="relative py-16 md:py-24 header-gradient overflow-hidden" data-testid="hero-section">
-      {/* ECG Background Animation */}
-      <div className="absolute inset-0 opacity-10">
-        <svg className="w-full h-full" viewBox="0 0 1200 200" preserveAspectRatio="none">
-          <path 
-            className="ecg-line" 
-            d="M0,100 L200,100 L220,100 L240,60 L260,140 L280,100 L300,100 L500,100 L520,100 L540,20 L560,180 L580,100 L600,100 L800,100 L820,100 L840,60 L860,140 L880,100 L900,100 L1100,100 L1120,100 L1140,20 L1160,180 L1180,100 L1200,100"
-            fill="none"
-            stroke="#0D9488"
-            strokeWidth="2"
-          />
-        </svg>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-        <div className="text-center max-w-4xl mx-auto">
-          <Badge className="mb-6 bg-[#CCFBF1] text-[#0D9488] hover:bg-[#CCFBF1]" data-testid="hero-badge">
-            <Activity className="h-3 w-3 mr-1" />
-            AI-Powered Health Analysis
-          </Badge>
-          
-          <h1 className="hero-title text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold text-[#0F172A] mb-6 leading-tight" data-testid="hero-title">
-            AI Heart Risk Prediction
-            <span className="block text-[#0D9488]">& AR Visualization System</span>
-          </h1>
-          
-          <p className="text-base md:text-lg text-slate-600 mb-8 max-w-2xl mx-auto leading-relaxed" data-testid="hero-subtitle">
-            Advanced cardiovascular health assessment powered by artificial intelligence with immersive 
-            augmented reality visualization. Get instant risk analysis and personalized recommendations.
-          </p>
-
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button 
-              size="lg" 
-              className="bg-[#0D9488] hover:bg-[#0F766E] text-white px-8"
-              data-testid="start-assessment-btn"
-              onClick={() => document.getElementById('health-input').scrollIntoView({ behavior: 'smooth' })}
-            >
-              <Heart className="h-5 w-5 mr-2" />
-              Start Assessment
-            </Button>
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-};
-
-// Health Data Input Form with ALL parameters
-const HealthInputForm = ({ formData, setFormData, onSubmit, isLoading }) => {
-  const handleInputChange = (field, value) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-  };
-
-  return (
-    <section id="health-input" className="py-16 md:py-24" data-testid="health-input-section">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="section-title text-2xl md:text-3xl font-bold text-[#0F172A] mb-4" data-testid="health-input-title">
-            Enter Your Health Data
-          </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            Provide your vital health metrics for accurate AI-powered risk assessment. All data is processed securely.
-          </p>
-        </div>
-
-        <Card className="max-w-5xl mx-auto shadow-lg border-0 card-hover" data-testid="health-form-card">
-          <CardContent className="p-6 md:p-8">
-            <form id="health-data-form" onSubmit={(e) => { e.preventDefault(); onSubmit(); }} data-testid="health-form">
-              <Tabs defaultValue="clinical" className="w-full">
-                <TabsList className="grid w-full grid-cols-2 mb-8">
-                  <TabsTrigger value="clinical" className="text-sm">
-                    <Stethoscope className="h-4 w-4 mr-2" />
-                    Clinical Parameters
-                  </TabsTrigger>
-                  <TabsTrigger value="lifestyle" className="text-sm">
-                    <Activity className="h-4 w-4 mr-2" />
-                    Lifestyle & Vitals
-                  </TabsTrigger>
-                </TabsList>
-
-                {/* Clinical Parameters Tab */}
-                <TabsContent value="clinical" className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {/* Age */}
-                    <div className="space-y-2">
-                      <Label htmlFor="age" className="flex items-center gap-2 text-sm font-medium">
-                        <User className="h-4 w-4 text-[#0D9488]" />
-                        Age (years)
-                      </Label>
-                      <Input
-                        id="age"
-                        type="number"
-                        placeholder="e.g., 55"
-                        min="0"
-                        max="120"
-                        value={formData.age}
-                        onChange={(e) => handleInputChange('age', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-age"
-                        required
-                      />
-                    </div>
-
-                    {/* Sex */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <User className="h-4 w-4 text-[#0D9488]" />
-                        Sex
-                      </Label>
-                      <Select value={formData.sex} onValueChange={(v) => handleInputChange('sex', v)}>
-                        <SelectTrigger data-testid="input-sex">
-                          <SelectValue placeholder="Select sex" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Female</SelectItem>
-                          <SelectItem value="1">Male</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Chest Pain Type */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <HeartPulse className="h-4 w-4 text-[#0D9488]" />
-                        Chest Pain Type
-                      </Label>
-                      <Select value={formData.cp} onValueChange={(v) => handleInputChange('cp', v)}>
-                        <SelectTrigger data-testid="input-cp">
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Typical Angina</SelectItem>
-                          <SelectItem value="1">Atypical Angina</SelectItem>
-                          <SelectItem value="2">Non-anginal Pain</SelectItem>
-                          <SelectItem value="3">Asymptomatic</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Resting Blood Pressure */}
-                    <div className="space-y-2">
-                      <Label htmlFor="trestbps" className="flex items-center gap-2 text-sm font-medium">
-                        <Gauge className="h-4 w-4 text-[#0D9488]" />
-                        Resting BP (mmHg)
-                      </Label>
-                      <Input
-                        id="trestbps"
-                        type="number"
-                        placeholder="e.g., 120"
-                        min="50"
-                        max="300"
-                        value={formData.trestbps}
-                        onChange={(e) => handleInputChange('trestbps', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-trestbps"
-                        required
-                      />
-                    </div>
-
-                    {/* Serum Cholesterol */}
-                    <div className="space-y-2">
-                      <Label htmlFor="chol" className="flex items-center gap-2 text-sm font-medium">
-                        <Droplets className="h-4 w-4 text-[#0D9488]" />
-                        Serum Cholesterol (mg/dl)
-                      </Label>
-                      <Input
-                        id="chol"
-                        type="number"
-                        placeholder="e.g., 200"
-                        min="100"
-                        max="600"
-                        value={formData.chol}
-                        onChange={(e) => handleInputChange('chol', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-chol"
-                        required
-                      />
-                    </div>
-
-                    {/* Fasting Blood Sugar */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Droplets className="h-4 w-4 text-[#0D9488]" />
-                        Fasting Blood Sugar {'>'}120 mg/dl
-                      </Label>
-                      <Select value={formData.fbs} onValueChange={(v) => handleInputChange('fbs', v)}>
-                        <SelectTrigger data-testid="input-fbs">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">No</SelectItem>
-                          <SelectItem value="1">Yes</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Resting ECG */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Activity className="h-4 w-4 text-[#0D9488]" />
-                        Resting ECG Results
-                      </Label>
-                      <Select value={formData.restecg} onValueChange={(v) => handleInputChange('restecg', v)}>
-                        <SelectTrigger data-testid="input-restecg">
-                          <SelectValue placeholder="Select result" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Normal</SelectItem>
-                          <SelectItem value="1">ST-T abnormality</SelectItem>
-                          <SelectItem value="2">LV hypertrophy</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Maximum Heart Rate */}
-                    <div className="space-y-2">
-                      <Label htmlFor="thalach" className="flex items-center gap-2 text-sm font-medium">
-                        <HeartPulse className="h-4 w-4 text-[#0D9488]" />
-                        Max Heart Rate (BPM)
-                      </Label>
-                      <Input
-                        id="thalach"
-                        type="number"
-                        placeholder="e.g., 150"
-                        min="50"
-                        max="250"
-                        value={formData.thalach}
-                        onChange={(e) => handleInputChange('thalach', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-thalach"
-                        required
-                      />
-                    </div>
-
-                    {/* Exercise Induced Angina */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Activity className="h-4 w-4 text-[#0D9488]" />
-                        Exercise Induced Angina
-                      </Label>
-                      <Select value={formData.exang} onValueChange={(v) => handleInputChange('exang', v)}>
-                        <SelectTrigger data-testid="input-exang">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">No</SelectItem>
-                          <SelectItem value="1">Yes</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Oldpeak */}
-                    <div className="space-y-2">
-                      <Label htmlFor="oldpeak" className="flex items-center gap-2 text-sm font-medium">
-                        <Activity className="h-4 w-4 text-[#0D9488]" />
-                        ST Depression (oldpeak)
-                      </Label>
-                      <Input
-                        id="oldpeak"
-                        type="number"
-                        step="0.1"
-                        placeholder="e.g., 1.5"
-                        min="0"
-                        max="10"
-                        value={formData.oldpeak}
-                        onChange={(e) => handleInputChange('oldpeak', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-oldpeak"
-                        required
-                      />
-                    </div>
-
-                    {/* Slope */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Activity className="h-4 w-4 text-[#0D9488]" />
-                        ST Segment Slope
-                      </Label>
-                      <Select value={formData.slope} onValueChange={(v) => handleInputChange('slope', v)}>
-                        <SelectTrigger data-testid="input-slope">
-                          <SelectValue placeholder="Select slope" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Upsloping</SelectItem>
-                          <SelectItem value="1">Flat</SelectItem>
-                          <SelectItem value="2">Downsloping</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Number of Major Vessels */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Heart className="h-4 w-4 text-[#0D9488]" />
-                        Major Vessels (0-4)
-                      </Label>
-                      <Select value={formData.ca} onValueChange={(v) => handleInputChange('ca', v)}>
-                        <SelectTrigger data-testid="input-ca">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">0</SelectItem>
-                          <SelectItem value="1">1</SelectItem>
-                          <SelectItem value="2">2</SelectItem>
-                          <SelectItem value="3">3</SelectItem>
-                          <SelectItem value="4">4</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Thalassemia */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Droplets className="h-4 w-4 text-[#0D9488]" />
-                        Thalassemia
-                      </Label>
-                      <Select value={formData.thal} onValueChange={(v) => handleInputChange('thal', v)}>
-                        <SelectTrigger data-testid="input-thal">
-                          <SelectValue placeholder="Select type" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Normal</SelectItem>
-                          <SelectItem value="1">Fixed Defect</SelectItem>
-                          <SelectItem value="2">Reversible Defect</SelectItem>
-                          <SelectItem value="3">Not Described</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </TabsContent>
-
-                {/* Lifestyle & Vitals Tab */}
-                <TabsContent value="lifestyle" className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {/* Gender */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <User className="h-4 w-4 text-[#0D9488]" />
-                        Gender
-                      </Label>
-                      <Select value={formData.gender} onValueChange={(v) => handleInputChange('gender', v)}>
-                        <SelectTrigger data-testid="input-gender">
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">Female</SelectItem>
-                          <SelectItem value="1">Male</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* BMI */}
-                    <div className="space-y-2">
-                      <Label htmlFor="bmi" className="flex items-center gap-2 text-sm font-medium">
-                        <Scale className="h-4 w-4 text-[#0D9488]" />
-                        BMI
-                      </Label>
-                      <Input
-                        id="bmi"
-                        type="number"
-                        step="0.1"
-                        placeholder="e.g., 24.5"
-                        min="10"
-                        max="60"
-                        value={formData.bmi}
-                        onChange={(e) => handleInputChange('bmi', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-bmi"
-                        required
-                      />
-                    </div>
-
-                    {/* Daily Steps */}
-                    <div className="space-y-2">
-                      <Label htmlFor="daily_steps" className="flex items-center gap-2 text-sm font-medium">
-                        <Footprints className="h-4 w-4 text-[#0D9488]" />
-                        Daily Steps
-                      </Label>
-                      <Input
-                        id="daily_steps"
-                        type="number"
-                        placeholder="e.g., 8000"
-                        min="0"
-                        max="50000"
-                        value={formData.daily_steps}
-                        onChange={(e) => handleInputChange('daily_steps', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-daily-steps"
-                        required
-                      />
-                    </div>
-
-                    {/* Sleep Hours */}
-                    <div className="space-y-2">
-                      <Label htmlFor="sleep_hours" className="flex items-center gap-2 text-sm font-medium">
-                        <Moon className="h-4 w-4 text-[#0D9488]" />
-                        Sleep Hours
-                      </Label>
-                      <Input
-                        id="sleep_hours"
-                        type="number"
-                        step="0.5"
-                        placeholder="e.g., 7"
-                        min="0"
-                        max="24"
-                        value={formData.sleep_hours}
-                        onChange={(e) => handleInputChange('sleep_hours', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-sleep-hours"
-                        required
-                      />
-                    </div>
-
-                    {/* Water Intake */}
-                    <div className="space-y-2">
-                      <Label htmlFor="water_intake_l" className="flex items-center gap-2 text-sm font-medium">
-                        <GlassWater className="h-4 w-4 text-[#0D9488]" />
-                        Water Intake (L/day)
-                      </Label>
-                      <Input
-                        id="water_intake_l"
-                        type="number"
-                        step="0.1"
-                        placeholder="e.g., 2.5"
-                        min="0"
-                        max="10"
-                        value={formData.water_intake_l}
-                        onChange={(e) => handleInputChange('water_intake_l', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-water-intake"
-                        required
-                      />
-                    </div>
-
-                    {/* Calories Consumed */}
-                    <div className="space-y-2">
-                      <Label htmlFor="calories_consumed" className="flex items-center gap-2 text-sm font-medium">
-                        <Flame className="h-4 w-4 text-[#0D9488]" />
-                        Calories/Day
-                      </Label>
-                      <Input
-                        id="calories_consumed"
-                        type="number"
-                        placeholder="e.g., 2000"
-                        min="500"
-                        max="10000"
-                        value={formData.calories_consumed}
-                        onChange={(e) => handleInputChange('calories_consumed', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-calories"
-                        required
-                      />
-                    </div>
-
-                    {/* Smoker */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Cigarette className="h-4 w-4 text-[#0D9488]" />
-                        Smoker
-                      </Label>
-                      <Select value={formData.smoker} onValueChange={(v) => handleInputChange('smoker', v)}>
-                        <SelectTrigger data-testid="input-smoker">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">No</SelectItem>
-                          <SelectItem value="1">Yes</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Alcohol */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Wine className="h-4 w-4 text-[#0D9488]" />
-                        Alcohol Consumption
-                      </Label>
-                      <Select value={formData.alcohol} onValueChange={(v) => handleInputChange('alcohol', v)}>
-                        <SelectTrigger data-testid="input-alcohol">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">No</SelectItem>
-                          <SelectItem value="1">Yes</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    {/* Resting Heart Rate */}
-                    <div className="space-y-2">
-                      <Label htmlFor="resting_hr" className="flex items-center gap-2 text-sm font-medium">
-                        <HeartPulse className="h-4 w-4 text-[#0D9488]" />
-                        Resting Heart Rate
-                      </Label>
-                      <Input
-                        id="resting_hr"
-                        type="number"
-                        placeholder="e.g., 72"
-                        min="40"
-                        max="200"
-                        value={formData.resting_hr}
-                        onChange={(e) => handleInputChange('resting_hr', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-resting-hr"
-                        required
-                      />
-                    </div>
-
-                    {/* Systolic BP */}
-                    <div className="space-y-2">
-                      <Label htmlFor="systolic_bp" className="flex items-center gap-2 text-sm font-medium">
-                        <Gauge className="h-4 w-4 text-[#0D9488]" />
-                        Systolic BP (mmHg)
-                      </Label>
-                      <Input
-                        id="systolic_bp"
-                        type="number"
-                        placeholder="e.g., 120"
-                        min="70"
-                        max="250"
-                        value={formData.systolic_bp}
-                        onChange={(e) => handleInputChange('systolic_bp', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-systolic-bp"
-                        required
-                      />
-                    </div>
-
-                    {/* Diastolic BP */}
-                    <div className="space-y-2">
-                      <Label htmlFor="diastolic_bp" className="flex items-center gap-2 text-sm font-medium">
-                        <Gauge className="h-4 w-4 text-[#0D9488]" />
-                        Diastolic BP (mmHg)
-                      </Label>
-                      <Input
-                        id="diastolic_bp"
-                        type="number"
-                        placeholder="e.g., 80"
-                        min="40"
-                        max="150"
-                        value={formData.diastolic_bp}
-                        onChange={(e) => handleInputChange('diastolic_bp', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-diastolic-bp"
-                        required
-                      />
-                    </div>
-
-                    {/* Cholesterol Level */}
-                    <div className="space-y-2">
-                      <Label htmlFor="cholesterol_level" className="flex items-center gap-2 text-sm font-medium">
-                        <Droplets className="h-4 w-4 text-[#0D9488]" />
-                        Cholesterol Level (mg/dl)
-                      </Label>
-                      <Input
-                        id="cholesterol_level"
-                        type="number"
-                        placeholder="e.g., 200"
-                        min="100"
-                        max="600"
-                        value={formData.cholesterol_level}
-                        onChange={(e) => handleInputChange('cholesterol_level', e.target.value)}
-                        className="input-focus-teal"
-                        data-testid="input-cholesterol-level"
-                        required
-                      />
-                    </div>
-
-                    {/* Family History */}
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2 text-sm font-medium">
-                        <Users className="h-4 w-4 text-[#0D9488]" />
-                        Family History
-                      </Label>
-                      <Select value={formData.family_history} onValueChange={(v) => handleInputChange('family_history', v)}>
-                        <SelectTrigger data-testid="input-family-history">
-                          <SelectValue placeholder="Select" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="0">No</SelectItem>
-                          <SelectItem value="1">Yes</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                </TabsContent>
-              </Tabs>
-
-              <div className="mt-8 flex justify-center">
-                <Button 
-                  type="submit"
-                  size="lg"
-                  className="bg-[#0D9488] hover:bg-[#0F766E] text-white px-12"
-                  data-testid="predict-risk-btn"
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                      Analyzing...
-                    </>
-                  ) : (
-                    <>
-                      <Heart className="h-5 w-5 mr-2 animate-heartbeat" />
-                      Predict Risk
-                    </>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      </div>
-    </section>
-  );
-};
-
-// Image Capture/Upload Section
-const ImageUploadSection = ({ imagePreview, setImagePreview }) => {
-  const fileInputRef = useRef(null);
-  const cameraInputRef = useRef(null);
-  const [isDragging, setIsDragging] = useState(false);
-
-  const handleFileSelect = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const handleDragOver = (e) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const handleDragLeave = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-  };
-
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsDragging(false);
-    const file = e.dataTransfer.files[0];
-    if (file && file.type.startsWith('image/')) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setImagePreview(reader.result);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  return (
-    <section className="py-16 md:py-24 bg-gradient-to-b from-white to-slate-50" data-testid="image-upload-section">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="section-title text-2xl md:text-3xl font-bold text-[#0F172A] mb-4" data-testid="image-upload-title">
-            Medical Image Upload
-          </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            Upload or capture a medical image for enhanced AI analysis and AR visualization.
-          </p>
-        </div>
-
-        <Card className="max-w-2xl mx-auto shadow-lg border-0" data-testid="image-upload-card">
-          <CardContent className="p-6 md:p-8">
-            <div
-              className={`upload-area rounded-2xl p-8 text-center cursor-pointer relative overflow-hidden ${isDragging ? 'dragging' : ''}`}
-              onDragOver={handleDragOver}
-              onDragLeave={handleDragLeave}
-              onDrop={handleDrop}
-              onClick={() => fileInputRef.current?.click()}
-              data-testid="upload-dropzone"
-            >
-              {imagePreview ? (
-                <div className="relative">
-                  <img 
-                    src={imagePreview} 
-                    alt="Preview" 
-                    className="max-h-64 mx-auto rounded-lg shadow-md"
-                    data-testid="image-preview"
-                  />
-                  <div className="scan-overlay" />
-                </div>
-              ) : (
-                <div className="py-8">
-                  <UploadCloud className="h-16 w-16 mx-auto text-[#0D9488] mb-4 opacity-80" />
-                  <p className="text-slate-600 font-medium mb-2">Drag & drop your image here</p>
-                  <p className="text-sm text-slate-400">or click to browse files</p>
-                </div>
-              )}
-            </div>
-
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelect}
-              className="hidden"
-              data-testid="file-input"
-            />
-            <input
-              ref={cameraInputRef}
-              type="file"
-              accept="image/*"
-              capture="camera"
-              onChange={handleFileSelect}
-              className="hidden"
-              data-testid="camera-input"
-            />
-
-            <div className="flex flex-col sm:flex-row gap-4 mt-6">
-              <Button
-                variant="outline"
-                className="flex-1 border-[#0D9488] text-[#0D9488] hover:bg-[#0D9488] hover:text-white"
-                onClick={() => cameraInputRef.current?.click()}
-                data-testid="capture-photo-btn"
-              >
-                <Camera className="h-4 w-4 mr-2" />
-                Capture Photo
-              </Button>
-              <Button
-                variant="outline"
-                className="flex-1 border-slate-300 hover:border-[#0D9488] hover:text-[#0D9488]"
-                onClick={() => fileInputRef.current?.click()}
-                data-testid="upload-image-btn"
-              >
-                <UploadCloud className="h-4 w-4 mr-2" />
-                Upload Image
-              </Button>
-            </div>
-
-            {imagePreview && (
-              <div className="mt-4 text-center">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-slate-500 hover:text-[#EF4444]"
-                  onClick={() => setImagePreview(null)}
-                  data-testid="clear-image-btn"
-                >
-                  Clear Image
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </section>
-  );
-};
-
-// AR Heart Visualization Section with CSS-based Heart Animation
-const ARVisualizationSection = ({ riskPercentage = 25 }) => {
-  const getHeartStyles = () => {
-    if (riskPercentage <= 40) {
-      return {
-        color: '#22C55E',
-        glowColor: 'rgba(34, 197, 94, 0.4)',
-        animationDuration: '1.5s',
-        statusText: 'Healthy Heart',
-        statusColor: 'text-green-500'
-      };
-    } else if (riskPercentage <= 70) {
-      return {
-        color: '#EAB308',
-        glowColor: 'rgba(234, 179, 8, 0.4)',
-        animationDuration: '1s',
-        statusText: 'Moderate Risk',
-        statusColor: 'text-yellow-500'
-      };
-    } else {
-      return {
-        color: '#EF4444',
-        glowColor: 'rgba(239, 68, 68, 0.4)',
-        animationDuration: '0.6s',
-        statusText: 'High Risk',
-        statusColor: 'text-red-500'
-      };
-    }
-  };
-
-  const styles = getHeartStyles();
-
-  return (
-    <section id="visualization" className="py-16 md:py-24" data-testid="ar-visualization-section">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="section-title text-2xl md:text-3xl font-bold text-[#0F172A] mb-4" data-testid="ar-title">
-            AR Heart Visualization
-          </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            Interactive heart model with real-time risk indicators. The heart color and beat speed change based on your risk level.
-          </p>
-        </div>
-
-        <div 
-          className="aspect-video max-w-5xl mx-auto rounded-3xl shadow-2xl overflow-hidden relative"
-          style={{ background: 'linear-gradient(145deg, #0F172A 0%, #1E293B 100%)' }}
-          data-testid="ar-container"
-        >
-          <div 
-            className="absolute inset-0 opacity-20"
-            style={{
-              backgroundImage: 'radial-gradient(circle at 1px 1px, rgba(255,255,255,0.15) 1px, transparent 0)',
-              backgroundSize: '32px 32px'
-            }}
-          />
-          
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <div className="relative">
-              {[1, 2, 3].map((i) => (
-                <div
-                  key={i}
-                  className="absolute rounded-full"
-                  style={{
-                    width: `${180 + i * 40}px`,
-                    height: `${180 + i * 40}px`,
-                    left: `${-(90 + i * 20)}px`,
-                    top: `${-(90 + i * 20)}px`,
-                    border: `2px solid ${styles.color}`,
-                    opacity: 0.3 - i * 0.08,
-                    animation: `pulse-ring ${styles.animationDuration} ease-in-out infinite`,
-                    animationDelay: `${i * 0.3}s`
-                  }}
-                />
-              ))}
-              
-              <div 
-                className="relative"
-                style={{
-                  filter: `drop-shadow(0 0 30px ${styles.glowColor}) drop-shadow(0 0 60px ${styles.glowColor})`
-                }}
-              >
-                <svg
-                  className="w-32 h-32 md:w-40 md:h-40"
-                  viewBox="0 0 24 24"
-                  fill={styles.color}
-                  style={{
-                    animation: `heartbeat ${styles.animationDuration} ease-in-out infinite`
-                  }}
-                  data-testid="animated-heart-svg"
-                >
-                  <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
-                </svg>
-              </div>
-            </div>
-            
-            <div className="absolute bottom-20 left-0 right-0 flex justify-center">
-              <svg className="w-full max-w-md h-16 opacity-60" viewBox="0 0 400 50">
-                <path
-                  d="M0,25 L80,25 L100,25 L110,10 L120,40 L130,25 L150,25 L200,25 L220,25 L230,5 L240,45 L250,25 L270,25 L320,25 L340,25 L350,10 L360,40 L370,25 L400,25"
-                  fill="none"
-                  stroke={styles.color}
-                  strokeWidth="2"
-                  className="ecg-line"
-                />
-              </svg>
-            </div>
-          </div>
-          
-          <div className="absolute top-4 left-4 bg-black/40 backdrop-blur-sm rounded-lg px-4 py-2">
-            <p className="text-white/70 text-sm">Heart Risk Level</p>
-            <p className={`text-xl font-bold ${styles.statusColor}`} data-testid="ar-status-text">{styles.statusText}</p>
-            <p className="text-white/60 text-sm">{riskPercentage.toFixed(1)}% probability</p>
-          </div>
-          
-          <div className="absolute bottom-4 left-4 bg-black/40 backdrop-blur-sm rounded-lg px-4 py-2 text-xs text-white/70">
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-3 h-3 rounded-full bg-green-500"></span>
-              <span>0-40%: Low Risk</span>
-            </div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="w-3 h-3 rounded-full bg-yellow-500"></span>
-              <span>41-70%: Moderate</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded-full bg-red-500"></span>
-              <span>71-100%: High Risk</span>
-            </div>
-          </div>
-          
-          <div className="absolute bottom-4 right-4 bg-black/40 backdrop-blur-sm rounded-lg px-4 py-2 text-xs text-white/70">
-            <p>AR visualization placeholder</p>
-            <p className="text-white/50">Unity WebGL ready</p>
-          </div>
-        </div>
-
-        <div className="text-center mt-6 space-y-2">
-          <p className="text-sm text-slate-600">
-            <span className="font-medium">How it works:</span> Heart color changes from 
-            <span className="text-green-500 font-medium"> green </span>(healthy) to 
-            <span className="text-yellow-500 font-medium"> yellow </span>(moderate) to 
-            <span className="text-red-500 font-medium"> red </span>(high risk)
-          </p>
-          <p className="text-xs text-slate-500">
-            Heartbeat speed increases with risk level • Ready for Unity WebGL integration
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-};
-
-// AI Prediction Results Section
-const PredictionResultsSection = ({ results, showResults }) => {
-  const getRiskColor = (level) => {
-    switch (level) {
-      case 'low': return { bg: 'bg-[#22C55E]', text: 'text-[#22C55E]', border: 'border-[#22C55E]' };
-      case 'moderate': return { bg: 'bg-[#EAB308]', text: 'text-[#EAB308]', border: 'border-[#EAB308]' };
-      case 'high': return { bg: 'bg-[#EF4444]', text: 'text-[#EF4444]', border: 'border-[#EF4444]' };
-      default: return { bg: 'bg-slate-400', text: 'text-slate-400', border: 'border-slate-400' };
-    }
-  };
-
-  const riskColors = getRiskColor(results.riskLevel);
-
-  return (
-    <section id="results" className="py-16 md:py-24 bg-gradient-to-b from-slate-50 to-white" data-testid="results-section">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="section-title text-2xl md:text-3xl font-bold text-[#0F172A] mb-4" data-testid="results-title">
-            AI Prediction Results
-          </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            Your personalized cardiovascular risk assessment based on AI analysis.
-          </p>
-        </div>
-
-        {showResults ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto animate-fade-in-up">
-            <Card className={`md:col-span-2 shadow-lg border-0 overflow-hidden ${results.riskLevel === 'low' ? 'risk-low' : results.riskLevel === 'moderate' ? 'risk-moderate' : 'risk-high'}`} data-testid="risk-level-card">
-              <CardContent className="p-6 md:p-8">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="text-sm font-medium text-slate-500 mb-2">Risk Level</p>
-                    <h3 className={`text-3xl md:text-4xl font-bold capitalize ${riskColors.text}`} data-testid="risk-level-value">
-                      {results.riskLevel} Risk
-                    </h3>
-                    <p className="text-slate-600 mt-2">{results.description}</p>
-                  </div>
-                  <div className={`h-20 w-20 rounded-full flex items-center justify-center ${riskColors.bg} bg-opacity-20`}>
-                    {results.riskLevel === 'low' ? (
-                      <CheckCircle2 className={`h-10 w-10 ${riskColors.text}`} />
-                    ) : results.riskLevel === 'moderate' ? (
-                      <AlertTriangle className={`h-10 w-10 ${riskColors.text}`} />
-                    ) : (
-                      <Heart className={`h-10 w-10 ${riskColors.text}`} />
-                    )}
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-lg border-0 card-hover" data-testid="risk-probability-card">
-              <CardContent className="p-6">
-                <p className="text-sm font-medium text-slate-500 mb-2">Risk Probability</p>
-                <h3 className={`text-4xl font-bold ${riskColors.text}`} data-testid="risk-probability-value">
-                  {results.probability}%
-                </h3>
-                <div className="mt-4 h-3 bg-slate-100 rounded-full overflow-hidden">
-                  <div 
-                    className={`h-full ${riskColors.bg} progress-bar-fill rounded-full`}
-                    style={{ width: `${results.probability}%` }}
-                    data-testid="probability-bar"
-                  />
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card className="md:col-span-3 shadow-lg border-0" data-testid="health-status-card">
-              <CardContent className="p-6 md:p-8">
-                <div className="flex items-start gap-4">
-                  <div className={`p-3 rounded-xl ${riskColors.bg} bg-opacity-10`}>
-                    <Activity className={`h-6 w-6 ${riskColors.text}`} />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-semibold text-[#0F172A] mb-2">Heart Health Status</h4>
-                    <p className="text-slate-600" data-testid="health-status-text">{results.healthStatus}</p>
-                  </div>
-                  <Badge className={`${riskColors.bg} text-white`} data-testid="health-status-badge">
-                    {results.riskLevel === 'low' ? 'Healthy' : results.riskLevel === 'moderate' ? 'Attention Needed' : 'Action Required'}
-                  </Badge>
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Recommendations Card */}
-            {results.recommendations && results.recommendations.length > 0 && (
-              <Card className="md:col-span-3 shadow-lg border-0" data-testid="recommendations-card">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5 text-[#0D9488]" />
-                    Personalized Recommendations
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {results.recommendations.map((rec, index) => (
-                      <li key={index} className="flex items-start gap-3 text-sm text-slate-600">
-                        <CheckCircle2 className="h-4 w-4 text-[#0D9488] mt-0.5 flex-shrink-0" />
-                        <span>{rec}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            )}
-          </div>
-        ) : (
-          <Card className="max-w-2xl mx-auto shadow-lg border-0" data-testid="no-results-card">
-            <CardContent className="p-8 text-center">
-              <Heart className="h-16 w-16 mx-auto text-slate-300 mb-4" />
-              <p className="text-slate-500">
-                Submit your health data above to receive AI-powered risk predictions.
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </section>
-  );
-};
-
-// Precautions Panel Section
-const PrecautionsSection = () => {
-  const precautions = {
-    mustDo: [
-      "Schedule regular cardiovascular check-ups every 6 months",
-      "Monitor blood pressure daily and keep a log",
-      "Take prescribed medications as directed",
-      "Seek immediate medical attention for chest pain or shortness of breath"
-    ],
-    important: [
-      "Reduce sodium intake to less than 2,300mg daily",
-      "Exercise for at least 30 minutes, 5 days a week",
-      "Maintain a heart-healthy diet rich in fruits and vegetables",
-      "Limit alcohol consumption and avoid smoking"
-    ],
-    betterResults: [
-      "Practice stress management techniques like meditation",
-      "Get 7-9 hours of quality sleep each night",
-      "Stay socially connected and maintain relationships",
-      "Consider cardiac rehabilitation programs if recommended"
-    ]
-  };
-
-  return (
-    <section className="py-16 md:py-24" data-testid="precautions-section">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="section-title text-2xl md:text-3xl font-bold text-[#0F172A] mb-4" data-testid="precautions-title">
-            Health Precautions & Recommendations
-          </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            Follow these guidelines to improve and maintain your cardiovascular health.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-          <Card className="shadow-lg border-0 precaution-must-do card-hover" data-testid="must-do-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-[#EF4444]">
-                <ShieldCheck className="h-5 w-5" />
-                Must Do
-              </CardTitle>
-              <CardDescription>Critical health precautions</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3">
-                {precautions.mustDo.map((item, index) => (
-                  <li key={index} className="flex items-start gap-3 text-sm text-slate-600">
-                    <CheckCircle2 className="h-4 w-4 text-[#EF4444] mt-0.5 flex-shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-lg border-0 precaution-important card-hover" data-testid="important-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-[#EAB308]">
-                <AlertTriangle className="h-5 w-5" />
-                Important
-              </CardTitle>
-              <CardDescription>Recommended lifestyle changes</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3">
-                {precautions.important.map((item, index) => (
-                  <li key={index} className="flex items-start gap-3 text-sm text-slate-600">
-                    <Lightbulb className="h-4 w-4 text-[#EAB308] mt-0.5 flex-shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-
-          <Card className="shadow-lg border-0 precaution-better card-hover" data-testid="better-results-card">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-[#22C55E]">
-                <Star className="h-5 w-5" />
-                For Better Results
-              </CardTitle>
-              <CardDescription>Additional health tips</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ul className="space-y-3">
-                {precautions.betterResults.map((item, index) => (
-                  <li key={index} className="flex items-start gap-3 text-sm text-slate-600">
-                    <Star className="h-4 w-4 text-[#22C55E] mt-0.5 flex-shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    </section>
-  );
-};
-
-// AI Health Assistant (Chatbot) Section with ChatGPT Integration
-const AIAssistantSection = ({ healthData, results }) => {
-  const [messages, setMessages] = useState([
-    {
-      role: 'assistant',
-      content: "Hello! I'm your AI Health Assistant powered by GPT-4. I can answer questions about your cardiovascular health, explain risk factors, and provide personalized recommendations based on your health data. How can I help you today?"
-    }
-  ]);
-  const [inputMessage, setInputMessage] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-  const [sessionId] = useState(() => `session_${Date.now()}`);
-  const messagesEndRef = useRef(null);
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [messages]);
-
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim()) return;
-
-    const userMessage = { role: 'user', content: inputMessage };
-    setMessages(prev => [...prev, userMessage]);
-    setInputMessage('');
-    setIsTyping(true);
-
-    try {
-      // Build health context for the AI
-      const healthContext = {
-        risk_level: results?.riskLevel || 'unknown',
-        probability: results?.probability || 0,
-        age: healthData?.age || null,
-        bmi: healthData?.bmi || null,
-        systolic_bp: healthData?.systolic_bp || null,
-        diastolic_bp: healthData?.diastolic_bp || null,
-        cholesterol: healthData?.cholesterol_level || null,
-        smoker: parseInt(healthData?.smoker) || 0,
-        family_history: parseInt(healthData?.family_history) || 0
-      };
-
-      const response = await axios.post(`${API}/chat`, {
-        message: inputMessage,
-        session_id: sessionId,
-        health_context: healthContext
-      });
-
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: response.data.response 
-      }]);
-    } catch (error) {
-      console.error('Chat error:', error);
-      // Fallback response if API fails
-      setMessages(prev => [...prev, { 
-        role: 'assistant', 
-        content: "I apologize, but I'm having trouble connecting to the AI service. Please try again in a moment. In the meantime, remember to consult with your healthcare provider for personalized medical advice." 
-      }]);
-    } finally {
-      setIsTyping(false);
-    }
-  };
-
-  const handleKeyPress = (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
-    }
-  };
-
-  // Quick action suggestions
-  const quickActions = [
-    "What does my risk level mean?",
-    "How can I lower my heart disease risk?",
-    "What lifestyle changes should I make?",
-    "Explain my results"
-  ];
-
-  const handleQuickAction = (action) => {
-    setInputMessage(action);
-  };
-
-  return (
-    <section id="assistant" className="py-16 md:py-24 bg-gradient-to-b from-white to-slate-50" data-testid="ai-assistant-section">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <Badge className="mb-4 bg-[#CCFBF1] text-[#0D9488] hover:bg-[#CCFBF1]">
-            <Bot className="h-3 w-3 mr-1" />
-            Powered by GPT-4
-          </Badge>
-          <h2 className="section-title text-2xl md:text-3xl font-bold text-[#0F172A] mb-4" data-testid="assistant-title">
-            AI Health Assistant
-          </h2>
-          <p className="text-slate-600 max-w-2xl mx-auto">
-            Get instant, personalized answers to your cardiovascular health questions from our AI-powered assistant.
-          </p>
-        </div>
-
-        <Card className="max-w-3xl mx-auto shadow-xl border-0 overflow-hidden" data-testid="chatbot-card">
-          <div className="bg-gradient-to-r from-[#0D9488] to-[#0F766E] p-4 flex items-center gap-3">
-            <div className="h-10 w-10 bg-white/20 rounded-full flex items-center justify-center">
-              <Bot className="h-6 w-6 text-white" />
-            </div>
-            <div>
-              <h3 className="font-semibold text-white">WithLove Assistant</h3>
-              <p className="text-white/70 text-sm">Powered by ChatGPT</p>
-            </div>
-            <Badge className="ml-auto bg-white/20 text-white hover:bg-white/30">
-              <span className="h-2 w-2 bg-green-400 rounded-full mr-2 animate-pulse"></span>
-              Online
-            </Badge>
-          </div>
-
-          <ScrollArea className="h-80 md:h-96 p-4 chat-container" data-testid="chat-messages">
-            <div className="space-y-4">
-              {messages.map((message, index) => (
-                <div
-                  key={index}
-                  className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-                  data-testid={`chat-message-${index}`}
-                >
-                  <div
-                    className={`max-w-[80%] px-4 py-3 ${
-                      message.role === 'user' ? 'chat-message-user' : 'chat-message-ai'
-                    }`}
-                  >
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">{message.content}</p>
-                  </div>
-                </div>
-              ))}
-              {isTyping && (
-                <div className="flex justify-start" data-testid="typing-indicator">
-                  <div className="chat-message-ai px-4 py-3">
-                    <div className="flex items-center gap-1">
-                      <span className="h-2 w-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />
-                      <span className="h-2 w-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '150ms' }} />
-                      <span className="h-2 w-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '300ms' }} />
-                    </div>
-                  </div>
-                </div>
-              )}
-              <div ref={messagesEndRef} />
-            </div>
-          </ScrollArea>
-
-          {/* Quick Actions */}
-          {messages.length <= 2 && (
-            <div className="px-4 py-3 border-t border-slate-100 bg-slate-50">
-              <p className="text-xs text-slate-500 mb-2">Quick questions:</p>
-              <div className="flex flex-wrap gap-2">
-                {quickActions.map((action, index) => (
-                  <button
-                    key={index}
-                    onClick={() => handleQuickAction(action)}
-                    className="text-xs px-3 py-1.5 bg-white border border-slate-200 rounded-full hover:border-[#0D9488] hover:text-[#0D9488] transition-colors"
-                    data-testid={`quick-action-${index}`}
-                  >
-                    {action}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="p-4 border-t border-slate-100 bg-white">
-            <div className="chat-input-container flex items-center gap-2 p-2 rounded-xl">
-              <Input
-                value={inputMessage}
-                onChange={(e) => setInputMessage(e.target.value)}
-                onKeyPress={handleKeyPress}
-                placeholder="Ask about your heart health..."
-                className="flex-1 border-0 shadow-none focus-visible:ring-0"
-                data-testid="chat-input"
-                disabled={isTyping}
-              />
-              <Button
-                onClick={handleSendMessage}
-                disabled={!inputMessage.trim() || isTyping}
-                className="bg-[#0D9488] hover:bg-[#0F766E] text-white rounded-lg"
-                data-testid="send-message-btn"
-              >
-                {isTyping ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
-            <p className="text-xs text-slate-400 mt-2 text-center">
-              AI responses are for informational purposes only. Consult a healthcare professional for medical advice.
-            </p>
-          </div>
-        </Card>
-      </div>
-    </section>
-  );
-};
-
-// Footer Component
-const Footer = () => {
-  return (
-    <footer className="py-12 border-t border-slate-200 footer-gradient" data-testid="footer">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-3">
-            <Heart className="h-6 w-6 text-[#EF4444] animate-heartbeat" />
-            <div>
-              <h3 className="font-semibold text-[#0F172A]">WithLove</h3>
-              <p className="text-sm text-slate-500">AI + AR Healthcare Monitoring System</p>
-            </div>
-          </div>
-
-          <nav className="flex flex-wrap items-center justify-center gap-6 text-sm">
-            <a href="#" className="text-slate-600 hover:text-[#0D9488] transition-colors" data-testid="footer-privacy">Privacy Policy</a>
-            <a href="#" className="text-slate-600 hover:text-[#0D9488] transition-colors" data-testid="footer-terms">Terms of Service</a>
-            <a href="#" className="text-slate-600 hover:text-[#0D9488] transition-colors" data-testid="footer-contact">Contact</a>
-          </nav>
-
-          <p className="text-sm text-slate-500" data-testid="footer-copyright">
-            © 2026 WithLove. All rights reserved.
-          </p>
-        </div>
-      </div>
-    </footer>
-  );
-};
-
-// Main App Component
-function App() {
-  const [formData, setFormData] = useState({
-    // Clinical parameters
-    age: '',
-    sex: '',
-    cp: '',
-    trestbps: '',
-    chol: '',
-    fbs: '',
-    restecg: '',
-    thalach: '',
-    exang: '',
-    oldpeak: '',
-    slope: '',
-    ca: '',
-    thal: '',
-    // Lifestyle parameters
-    gender: '',
-    bmi: '',
-    daily_steps: '',
-    sleep_hours: '',
-    water_intake_l: '',
-    calories_consumed: '',
-    smoker: '',
-    alcohol: '',
-    resting_hr: '',
-    systolic_bp: '',
-    diastolic_bp: '',
-    cholesterol_level: '',
-    family_history: ''
-  });
-  const [imagePreview, setImagePreview] = useState(null);
-  const [showResults, setShowResults] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [results, setResults] = useState({
-    riskLevel: 'low',
-    probability: 0,
-    description: '',
-    healthStatus: '',
-    recommendations: []
-  });
-
-  const handlePredictRisk = async () => {
-    setIsLoading(true);
-    
-    try {
-      const payload = {
-        age: parseFloat(formData.age) || 55,
-        sex: parseInt(formData.sex) || 1,
-        cp: parseInt(formData.cp) || 0,
-        trestbps: parseFloat(formData.trestbps) || 120,
-        chol: parseFloat(formData.chol) || 200,
-        fbs: parseInt(formData.fbs) || 0,
-        restecg: parseInt(formData.restecg) || 0,
-        thalach: parseFloat(formData.thalach) || 150,
-        exang: parseInt(formData.exang) || 0,
-        oldpeak: parseFloat(formData.oldpeak) || 1.0,
-        slope: parseInt(formData.slope) || 1,
-        ca: parseInt(formData.ca) || 0,
-        thal: parseInt(formData.thal) || 2,
-        gender: parseInt(formData.gender) || parseInt(formData.sex) || 1,
-        bmi: parseFloat(formData.bmi) || 24.5,
-        daily_steps: parseInt(formData.daily_steps) || 5000,
-        sleep_hours: parseFloat(formData.sleep_hours) || 7,
-        water_intake_l: parseFloat(formData.water_intake_l) || 2.0,
-        calories_consumed: parseInt(formData.calories_consumed) || 2000,
-        smoker: parseInt(formData.smoker) || 0,
-        alcohol: parseInt(formData.alcohol) || 0,
-        resting_hr: parseInt(formData.resting_hr) || 72,
-        systolic_bp: parseInt(formData.systolic_bp) || parseInt(formData.trestbps) || 120,
-        diastolic_bp: parseInt(formData.diastolic_bp) || 80,
-        cholesterol_level: parseFloat(formData.cholesterol_level) || parseFloat(formData.chol) || 200,
-        family_history: parseInt(formData.family_history) || 0,
-        disease_risk: 0
-      };
-
-      const response = await axios.post(`${API}/predict`, payload);
-      const data = response.data;
-
-      let description = '';
-      if (data.risk_level === 'low') {
-        description = 'Your cardiovascular risk is within the healthy range.';
-      } else if (data.risk_level === 'moderate') {
-        description = 'Some risk factors detected. Consider lifestyle modifications.';
-      } else {
-        description = 'Elevated risk detected. Medical consultation recommended.';
-      }
-
-      setResults({
-        riskLevel: data.risk_level,
-        probability: data.probability,
-        description: description,
-        healthStatus: data.health_status,
-        recommendations: data.recommendations || []
-      });
-      setShowResults(true);
-
-      setTimeout(() => {
-        document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-
-    } catch (error) {
-      console.error('Prediction error:', error);
-      // Fallback to local calculation if API fails
-      const age = parseInt(formData.age) || 35;
-      const bp = parseInt(formData.trestbps) || 120;
-      const cholesterol = parseInt(formData.chol) || 180;
-      const bmi = parseFloat(formData.bmi) || 24;
-      const smoker = parseInt(formData.smoker) || 0;
-
-      let riskScore = 15;
-      if (age > 45) riskScore += 20;
-      if (age > 60) riskScore += 15;
-      if (bp > 140) riskScore += 25;
-      if (bp > 120 && bp <= 140) riskScore += 10;
-      if (cholesterol > 240) riskScore += 20;
-      if (cholesterol > 200 && cholesterol <= 240) riskScore += 10;
-      if (bmi > 30) riskScore += 15;
-      if (bmi > 25 && bmi <= 30) riskScore += 8;
-      if (smoker === 1) riskScore += 20;
-
-      let riskLevel = 'low';
-      let description = '';
-      let healthStatus = '';
-
-      if (riskScore < 30) {
-        riskLevel = 'low';
-        description = 'Your cardiovascular risk is within the healthy range.';
-        healthStatus = 'Your heart health indicators are generally positive. Continue maintaining a healthy lifestyle.';
-      } else if (riskScore < 60) {
-        riskLevel = 'moderate';
-        description = 'Some risk factors detected. Consider lifestyle modifications.';
-        healthStatus = 'Your assessment shows moderate cardiovascular risk. We recommend consulting with your healthcare provider.';
-      } else {
-        riskLevel = 'high';
-        description = 'Elevated risk detected. Medical consultation recommended.';
-        healthStatus = 'Your risk assessment indicates elevated cardiovascular concerns. Please schedule an appointment with a cardiologist.';
-      }
-
-      setResults({
-        riskLevel,
-        probability: Math.min(riskScore, 95),
-        description,
-        healthStatus,
-        recommendations: []
-      });
-      setShowResults(true);
-
-      setTimeout(() => {
-        document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' });
-      }, 100);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  return (
-    <div className="min-h-screen bg-[#F8FAFC]" data-testid="app-container">
-      <Header />
-      <main>
-        <HeroSection />
-        <HealthInputForm 
-          formData={formData} 
-          setFormData={setFormData} 
-          onSubmit={handlePredictRisk}
-          isLoading={isLoading}
-        />
-        <ImageUploadSection 
-          imagePreview={imagePreview} 
-          setImagePreview={setImagePreview} 
-        />
-        <ARVisualizationSection riskPercentage={showResults ? results.probability : 25} />
-        <PredictionResultsSection 
-          results={results} 
-          showResults={showResults} 
-        />
-        <PrecautionsSection />
-        <AIAssistantSection healthData={formData} results={results} />
-      </main>
-      <Footer />
-    </div>
-  );
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Heart, HeartPulse, History, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, Plus, Send, ShieldCheck, Stethoscope, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
+import "./App.css";
+
+const Heart3D = lazy(() => import("./components/Heart3DVisualization"));
+const API = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "") + "/api";
+const EMPTY = Object.fromEntries("age sex cp trestbps chol fbs restecg thalach exang oldpeak slope ca thal gender bmi daily_steps sleep_hours water_intake_l calories_consumed smoker alcohol resting_hr systolic_bp diastolic_bp cholesterol_level family_history".split(" ").map(k => [k, ""]));
+const EXAMPLE = { age: 45, sex: 0, cp: 0, trestbps: 120, chol: 200, fbs: 0, restecg: 0, thalach: 160, exang: 0, oldpeak: 0, slope: 0, ca: 0, thal: 0, gender: 0, bmi: 24, daily_steps: 8000, sleep_hours: 7.5, water_intake_l: 2, calories_consumed: 2000, smoker: 0, alcohol: 0, resting_hr: 72, systolic_bp: 120, diastolic_bp: 80, cholesterol_level: 200, family_history: 0 };
+const LABELS = { low: "Lower score", moderate: "Middle score", high: "Higher score" };
+const date = value => new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+const Spinner = () => <LoaderCircle size={17} className="spin" />;
+const Alert = ({ children }) => <div className="alert" role="alert"><TriangleAlert size={18} /><span>{children}</span></div>;
+
+async function api(path, options = {}) {
+  const response = await fetch(API + path, { credentials: "include", ...options, headers: { "Content-Type": "application/json", ...options.headers } });
+  let data;
+  try { data = await response.json(); } catch { throw new Error("Unexpected service response. Please retry."); }
+  if (!response.ok) {
+    const detail = Array.isArray(data.detail) ? data.detail.map(e => e.loc.slice(1).join(".") + ": " + e.msg).join(" · ") : data.detail;
+    const error = new Error(detail || "Service unavailable. Please retry."); error.status = response.status; throw error;
+  }
+  return data;
+}
+const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
+
+function AuthDialog({ onClose, onSuccess }) {
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const ref = useRef(null);
+  useEffect(() => { const d = ref.current; d.showModal(); return () => d.close(); }, []);
+  async function submit(e) {
+    e.preventDefault(); setBusy(true); setError("");
+    try { onSuccess((await post("/auth/" + mode, { email, password })).user); }
+    catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+  return <dialog ref={ref} className="auth-dialog" onCancel={onClose} aria-labelledby="auth-title">
+    <button className="icon-button close-dialog" aria-label="Close sign in" onClick={onClose}><X size={20} /></button>
+    <div className="brand-symbol"><HeartPulse size={26} /></div>
+    <h2 id="auth-title">{mode === "login" ? "Welcome back" : "Create your journal"}</h2>
+    <p className="muted">Save future assessments in your private account. Guest assessments stay unsaved.</p>
+    <form onSubmit={submit}><label htmlFor="auth-email">Email address</label><input id="auth-email" type="email" autoComplete="email" value={email} maxLength={254} onChange={e => setEmail(e.target.value)} required autoFocus />
+      <label htmlFor="auth-password">Password (10+ characters)</label><input id="auth-password" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={password} onChange={e => setPassword(e.target.value)} minLength={10} maxLength={128} required />
+      {error && <Alert>{error}</Alert>}<button className="button primary full" disabled={busy}>{busy && <Spinner />}{mode === "login" ? "Sign in" : "Create account"}</button></form>
+    <button className="text-button full" onClick={() => { setMode(mode === "login" ? "register" : "login"); setError(""); }}>{mode === "login" ? "New here? Create an account" : "Already registered? Sign in"}</button>
+    <p className="small muted">Use a unique password. Password recovery and email verification are not available in this prototype.</p>
+  </dialog>;
 }
 
-export default App;
+function Visualization({ result }) {
+  const ref = useRef(null); const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { setVisible(true); observer.disconnect(); } }, { rootMargin: "100px" });
+    if (ref.current) observer.observe(ref.current); return () => observer.disconnect();
+  }, []);
+  return <section className="panel visualization" ref={ref}>
+    <div className="panel-heading"><div><span className="eyebrow">A CLOSER LOOK</span><h2>Your heart, in perspective</h2></div><span className="pill dark">3D</span></div>
+    <div className="heart-stage">{visible && <Suspense fallback={<div className="heart-placeholder"><Spinner /><p>Preparing your heart model…</p></div>}><Heart3D riskLevel={result?.risk_level} /></Suspense>}<div className="heart-caption"><i className={"status-dot " + (result?.risk_level || "neutral")} />{result ? LABELS[result.risk_level] + " band" : "Awaiting an assessment"}</div></div>
+    <div className="legend"><span><i className="low" />≤40</span><span><i className="moderate" />&gt;40–70</span><span><i className="high" />&gt;70</span></div>
+    <p className="small muted">Illustrative bands. Color and animation do not show your heart's condition or measured heartbeat. Drag to rotate.</p>
+  </section>;
+}
+
+function AssessmentForm({ schema, form, setForm, onAssess, busy, user, onSignIn, example, setExample, error }) {
+  const [step, setStep] = useState("clinical_features");
+  const [validation, setValidation] = useState(""); const [bad, setBad] = useState("");
+  const ref = useRef(null);
+  const completed = Object.keys(EMPTY).filter(k => form[k] !== "" && form[k] !== undefined).length;
+  function validate(group) {
+    for (const [key, field] of Object.entries(schema[group])) {
+      const n = Number(form[key]);
+      const valid = form[key] !== "" && form[key] !== undefined && Number.isFinite(n) && (field.type === "select" ? field.options.some(o => o.value === n) : n >= field.min && n <= field.max && (field.step !== 1 || Number.isInteger(n)));
+      if (!valid) { setValidation("Please check " + field.label + "."); setBad(key); setStep(group); setTimeout(() => document.getElementById(key)?.focus(), 0); return false; }
+    }
+    return true;
+  }
+  function submit(e) { e.preventDefault(); setValidation(""); setBad(""); if (["clinical_features", "lifestyle_features"].every(validate)) onAssess(); }
+  return <section className="panel assessment-panel" id="assessment" ref={ref}>
+    <div className="panel-heading"><div><span className="eyebrow">01 / YOUR INPUTS</span><h2>Build your assessment</h2></div><span className="pill subtle">{completed}/26 fields</span></div>
+    <p className="muted small">Adults only. Use your medical records. If you don't know a test result, ask your healthcare professional.</p>
+    <div className="form-tabs" role="tablist" aria-label="Assessment steps">{["clinical_features", "lifestyle_features"].map((group, i) => <button key={group} id={group + "-tab"} role="tab" aria-selected={step === group} aria-controls={group + "-panel"} onClick={() => setStep(group)}><span>{i + 1}</span>{i === 0 ? "Clinical data" : "Lifestyle & vitals"}</button>)}</div>
+    <form onSubmit={submit} noValidate>
+      <div className="field-grid" id={step + "-panel"} role="tabpanel" aria-labelledby={step + "-tab"}>
+        {Object.entries(schema[step]).map(([key, field]) => <div className="field" key={key}><label htmlFor={key}>{field.label}</label>{field.type === "select" ?
+          <select id={key} value={form[key]} disabled={busy} required aria-invalid={bad === key} onChange={e => { setForm(p => ({ ...p, [key]: e.target.value })); setExample(false); }} data-testid={"input-" + key.replaceAll("_", "-")}><option value="">Choose an option</option>{field.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select> :
+          <input id={key} type="number" inputMode="decimal" value={form[key]} min={field.min} max={field.max} step={field.step} disabled={busy} required aria-invalid={bad === key} placeholder={field.min + " – " + field.max} onChange={e => { setForm(p => ({ ...p, [key]: e.target.value })); setExample(false); }} data-testid={"input-" + key.replaceAll("_", "-")} />}</div>)}
+      </div>
+      {(validation || error) && <Alert>{validation || error}</Alert>}
+      {example && <div className="notice small"><CircleHelp size={17} /><span>Example data loaded for a walkthrough. This does not represent your health.</span></div>}
+      <div className="form-actions"><button type="button" className="text-button" disabled={busy} onClick={() => { setForm({ ...EXAMPLE }); setExample(true); setValidation(""); }}>Use example data</button>
+        {step === "clinical_features" ? <button type="button" className="button primary" onClick={() => { setValidation(""); setBad(""); if (validate(step)) { setStep("lifestyle_features"); ref.current?.scrollIntoView({ behavior: "smooth" }); } }}>Next: lifestyle <ArrowRight size={16} /></button> : <button type="submit" className="button primary" disabled={busy} data-testid="predict-risk-btn">{busy ? <Spinner /> : <Activity size={17} />}{busy ? "Processing…" : "Explore model score"}</button>}</div>
+      <div className="form-footnote"><ShieldCheck size={15} /><span>{user ? "New assessments are saved to your account." : <>Guest mode: assessments aren't saved. <button type="button" className="inline-button" onClick={onSignIn}>Sign in to keep a journal</button></>}</span></div>
+    </form>
+  </section>;
+}
+
+function Results({ assessment, onPrint, onExport }) {
+  if (!assessment) return <section className="panel results-empty" id="results"><div className="round-icon"><Activity size={25} /></div><h2>A little context goes a long way.</h2><p className="muted">Complete both steps to explore the supplied model. Your score and report will appear here.</p></section>;
+  const r = assessment.result;
+  return <section className={"panel results-panel " + r.risk_level} id="results" aria-live="polite">
+    <div className="panel-heading"><div><span className="eyebrow">02 / YOUR MODEL OUTPUT</span><h2>Assessment overview</h2></div><span className="pill subtle">Experimental</span></div>
+    <div className="result-score"><div><span className="big-score" data-testid="risk-probability-value">{r.probability.toFixed(2)}<small>%</small></span><p className="score-label" data-testid="risk-level-value">{LABELS[r.risk_level]} band</p></div><div className="score-explanation"><strong>Model class {r.model_class} probability</strong><p className="muted small">A model output, not your personal likelihood of heart disease.</p></div></div>
+    <div className="score-track"><span style={{ left: Math.min(r.probability, 99) + "%" }} /></div><div className="track-labels small muted"><span>0</span><span>40</span><span>70</span><span>100</span></div>
+    <div className="notice"><CircleHelp size={19} /><p>{r.health_status}</p></div>
+    <h3>Make your next conversation count</h3><ul className="recommendations">{r.recommendations.map(rec => <li key={rec}><Check size={16} /><span>{rec}</span></li>)}</ul>
+    <div className="result-footer"><span className="small muted">{date(r.created_at)} · {r.saved ? "Saved to journal" : "Guest assessment"}</span><div className="button-group"><button className="button secondary small-button" onClick={onExport}><ArrowDownToLine size={15} />JSON</button><button className="button primary small-button" onClick={onPrint}><ArrowDownToLine size={15} />Print / PDF</button></div></div>
+  </section>;
+}
+
+function Assistant({ health, assessment, onGuide }) {
+  const [messages, setMessages] = useState([]); const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [share, setShare] = useState(false);
+  const [session] = useState(() => crypto.randomUUID()); const scroll = useRef(null);
+  useEffect(() => { if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages, busy]);
+  async function send(e) {
+    e.preventDefault(); const question = input.trim(); if (!question || busy) return;
+    setBusy(true); setError("");
+    try {
+      const data = await post("/chat", { message: question, session_id: session, share_context: share, health_context: share && assessment ? { ...assessment.result, ...assessment.health_data } : null, history: messages.slice(-12).map(({ role, content }) => ({ role, content })) });
+      setMessages(p => [...p, { role: "user", content: question }, { role: "assistant", content: data.response, sources: data.sources, mode: data.mode }]); setInput("");
+    } catch (err) { setError(err.message); } finally { setBusy(false); }
+  }
+  return <section className="panel assistant-panel" id="assistant"><div className="panel-heading"><div className="heading-with-icon"><div className="round-icon"><MessageCircle size={20} /></div><div><h2>Let's talk heart health</h2><p className="muted small">{health?.chat_mode === "ai" ? "AI assistant · educational use" : "Built-in educational guide · no AI service configured"}</p></div></div></div>
+    <div className="chat-messages" ref={scroll} role="log" aria-live="polite" aria-label="Conversation">
+      {!messages.length && <div className="chat-intro"><p>Understand your score. Know what to ask next.</p><p className="muted small">I can explain model limitations and data privacy. I cannot diagnose conditions or assess emergencies.</p><div className="quick-questions">{["What does my score mean?", "How is my data saved?"].map(q => <button key={q} className="button secondary small-button" onClick={() => setInput(q)}>{q}<ArrowRight size={13} /></button>)}</div></div>}
+      {messages.map((m, i) => <div className={"chat-message " + m.role} key={i}><span className="small chat-role">{m.role === "user" ? "You" : m.mode === "ai" ? "AI assistant" : "Educational guide"}</span><p>{m.content}</p>{m.sources?.length > 0 && <div className="sources">{m.sources.map(s => <a href={s.url} key={s.url} onClick={s.url.startsWith("#") ? e => { e.preventDefault(); onGuide(); } : undefined} target={s.url.startsWith("https:") ? "_blank" : undefined} rel="noreferrer">{s.title} ↗</a>)}</div>}</div>)}
+      {busy && <div className="muted small"><Spinner /> Preparing a response…</div>}
+    </div>{error && <Alert>{error}</Alert>}
+    {health?.chat_mode === "ai" && <label className="checkbox-label"><input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} disabled={!assessment} />Share this assessment with the external AI service</label>}
+    <form className="chat-form" onSubmit={send}><input aria-label="Your question" placeholder="Ask about your score or data…" value={input} maxLength={2000} onChange={e => setInput(e.target.value)} disabled={busy} required /><button className="button primary" aria-label="Send message" disabled={busy || !input.trim()}>{busy ? <Spinner /> : <Send size={18} />}</button></form>
+    <p className="small muted">When configured, the AI provider receives questions and chat history. Assessment sharing is optional. Chat clears when you leave this page.</p>
+  </section>;
+}
+
+function Journal({ user, onSignIn, onRestore, refreshKey, onSessionExpired, onDeleteAccount }) {
+  const [page, setPage] = useState(0); const [data, setData] = useState(null); const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false); const [deleting, setDeleting] = useState(null); const [confirmAccount, setConfirmAccount] = useState(false); const [version, setVersion] = useState(0);
+  useEffect(() => {
+    if (!user) return; let active = true; setBusy(true); setError("");
+    api("/assessments?limit=10&offset=" + page * 10).then(v => { if (active) setData(v); }).catch(e => { if (active) { setError(e.message); if (e.status === 401) onSessionExpired(); } }).finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, [user, page, refreshKey, version, onSessionExpired]);
+  async function remove(id) {
+    setBusy(true); setError("");
+    try { await api("/assessments/" + id, { method: "DELETE" }); setDeleting(null); if (data.items.length === 1 && page > 0) setPage(page - 1); else setVersion(v => v + 1); }
+    catch (e) { setError(e.message); } finally { setBusy(false); }
+  }
+  if (!user) return <section className="panel journal-empty"><div className="round-icon"><History size={28} /></div><span className="eyebrow">YOUR PRIVATE JOURNAL</span><h2>Keep the full picture together.</h2><p className="muted">Sign in to save future assessments, revisit your inputs, and print a report for your next appointment.</p><button className="button primary" onClick={onSignIn}>Sign in / create account <ArrowRight size={16} /></button></section>;
+  return <section className="panel"><div className="panel-heading"><div><span className="eyebrow">YOUR PRIVATE JOURNAL</span><h2>Assessment history</h2></div><span className="pill subtle">{data?.total || 0} saved</span></div><p className="muted">Scores reflect an experimental model. Changes are not evidence that your health improved or worsened.</p>
+    {error && <Alert>{error}</Alert>}{busy && <p className="muted"><Spinner /> Loading your journal…</p>}
+    {data && !data.items.length && <div className="journal-empty"><History size={38} /><h3>A fresh start</h3><p className="muted">Your next assessment will be saved here automatically.</p></div>}
+    <div className="journal-list">{data?.items.map(item => <article className="journal-row" key={item.result.id}><i className={"journal-dot " + item.result.risk_level} /><div className="journal-info"><h3>{item.result.probability.toFixed(2)}% <span className="muted small">{LABELS[item.result.risk_level]}</span></h3><p className="muted small">{date(item.result.created_at)}</p></div>
+      {deleting === item.result.id ? <div className="button-group"><span className="small">Delete this entry?</span><button className="button danger small-button" disabled={busy} onClick={() => remove(item.result.id)}>Delete</button><button className="text-button" onClick={() => setDeleting(null)}>Cancel</button></div> : <div className="button-group"><button className="button secondary small-button" onClick={() => onRestore(item)}>View report <ArrowRight size={14} /></button><button className="icon-button" disabled={busy} aria-label={"Delete assessment from " + date(item.result.created_at)} onClick={() => setDeleting(item.result.id)}><Trash2 size={17} /></button></div>}</article>)}</div>
+    {data && data.total > 10 && <div className="pagination"><button className="button secondary small-button" disabled={page === 0 || busy} onClick={() => setPage(page - 1)}><ChevronLeft size={15} />Previous</button><span className="small">Page {page + 1} of {Math.ceil(data.total / 10)}</span><button className="button secondary small-button" disabled={(page + 1) * 10 >= data.total || busy} onClick={() => setPage(page + 1)}>Next<ChevronRight size={15} /></button></div>}
+    <div className="account-controls"><h3>Your data, your choice</h3><p className="muted small">Delete individual entries, or permanently remove your account, saved assessments, and sessions.</p>{confirmAccount ? <div className="button-group"><button className="button danger small-button" disabled={busy} onClick={async () => { setBusy(true); try { await onDeleteAccount(); } catch (e) { setError(e.message); setBusy(false); } }}>Permanently delete account</button><button className="text-button" onClick={() => setConfirmAccount(false)}>Cancel</button></div> : <button className="text-button danger-text" onClick={() => setConfirmAccount(true)}><Trash2 size={14} />Delete my account & data</button>}</div>
+  </section>;
+}
+
+function Guide() {
+  return <div className="guide-grid">
+    <section className="panel" id="limitations"><span className="eyebrow">READ BEFORE USING</span><h2>Understand the limits</h2><p>WithLove is a software prototype for exploring a supplied machine-learning model. It is not a medical device.</p><ul className="plain-list"><li>Class-label meaning, test-code encodings, training process, calibration, and clinical validity have not been verified.</li><li>The supplied dataset has 100,000 rows, but only 1,025 have clinical target labels. Among these, 1,012 have conflicting ages between clinical and lifestyle columns. These groups may not represent the same people.</li><li>Score bands (≤40, &gt;40–70, &gt;70) are interface conventions, not clinical thresholds. A low score cannot confirm good health.</li><li>Use medical records for inputs. The model is not validated for adults or children; the interface limits exploration to adults.</li><li>The heart is a 3D illustration, not a scan, augmented reality, or your anatomy.</li></ul></section>
+    <section className="panel" id="privacy"><span className="eyebrow">DATA & PRIVACY</span><h2>You're in control</h2><ul className="plain-list"><li>Guest assessments are processed by the server but not stored in the journal. Inputs and results remain in page memory until you leave or reset.</li><li>When signed in, new assessments and inputs are saved under your account. Delete entries or your account in Journal.</li><li>Passwords are salted and hashed. Session cookies are inaccessible to JavaScript. No advertising analytics or session replay is included.</li><li>External AI receives questions and conversation history if a provider is configured. Sharing your assessment is a separate, optional setting.</li><li>Reports contain sensitive information. Store and share them carefully.</li><li>No password recovery, verified email, or compliance certification. Do not store real patient records in a public deployment.</li></ul></section>
+    <section className="panel emergency-panel" id="emergency"><TriangleAlert size={27} /><h2>Symptoms need people, not scores.</h2><p>For chest discomfort, trouble breathing, fainting, or a suspected heart attack, contact your local emergency services immediately. Do not wait for WithLove.</p><a className="button secondary" href="https://www.heart.org/health-topics/heart-attack/warning-signs-of-a-heart-attack" target="_blank" rel="noreferrer">Read the warning signs <ArrowRight size={15} /></a></section>
+    <section className="panel"><span className="eyebrow">BEFORE YOUR APPOINTMENT</span><h2>A more useful conversation</h2><p>Bring actual test results, medications, symptoms, and family history. Ask your healthcare professional which measurements matter, what test codes mean, and which next steps fit your circumstances.</p><p className="small muted">No emergency monitoring, diagnosis, prescriptions, specialist referrals, or automated health alerts.</p></section>
+  </div>;
+}
+
+function PrintReport({ assessment, schema }) {
+  if (!assessment || !schema) return null;
+  const r = assessment.result;
+  return <article className="print-report"><h1>WithLove · Assessment report</h1><p>{date(r.created_at)} · ID {r.id}</p><h2>Experimental model score: {r.probability.toFixed(2)}%</h2><p>Class {r.model_class} · {LABELS[r.risk_level]} band</p><p><strong>{r.health_status}</strong></p>{["clinical_features", "lifestyle_features"].map(group => <section key={group}><h2>{group === "clinical_features" ? "Clinical inputs" : "Lifestyle & vitals"}</h2><table><tbody>{Object.entries(schema[group]).map(([key, field]) => <tr key={key}><th>{field.label}</th><td>{field.type === "select" ? field.options.find(o => o.value === Number(assessment.health_data[key]))?.label : assessment.health_data[key]}</td></tr>)}</tbody></table></section>)}<h2>Conversation prompts</h2><ul>{r.recommendations.map(rec => <li key={rec}>{rec}</li>)}</ul><p>Clinical validity and class meaning are unverified. This report cannot diagnose or rule out disease.</p></article>;
+}
+
+export default function App() {
+  const [tab, setTab] = useState("assessment"); const [schema, setSchema] = useState(null);
+  const [health, setHealth] = useState(null); const [user, setUser] = useState(null);
+  const [authOpen, setAuthOpen] = useState(false); const [form, setForm] = useState({ ...EMPTY });
+  const [assessment, setAssessment] = useState(null); const [example, setExample] = useState(false);
+  const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [formError, setFormError] = useState(""); const [refresh, setRefresh] = useState(0); const [formVersion, setFormVersion] = useState(0);
+  const sessionExpired = useRef(() => { setUser(null); setError("Your session expired. Sign in again to view your journal."); }).current;
+  async function load() {
+    setError("");
+    const results = await Promise.allSettled([api("/feature-info"), api("/health"), api("/auth/me")]);
+    if (results[0].status === "fulfilled") setSchema(results[0].value); else setError("Cannot reach WithLove. Check the service and retry.");
+    if (results[1].status === "fulfilled") setHealth(results[1].value);
+    if (results[2].status === "fulfilled") setUser(results[2].value.user);
+  }
+  useEffect(() => { load(); }, []);
+  function navigate(value) { setTab(value); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  function reset() { setForm({ ...EMPTY }); setAssessment(null); setExample(false); setFormError(""); setError(""); setFormVersion(v => v + 1); navigate("assessment"); }
+  async function assess() {
+    if (busy) return; setBusy(true); setFormError(""); setAssessment(null);
+    const payload = { ...Object.fromEntries(Object.entries(form).map(([k, v]) => [k, Number(v)])), disease_risk: 0 };
+    try { const result = await post("/predict", payload); setAssessment({ result, health_data: payload }); setRefresh(v => v + 1); setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 50); }
+    catch (e) { setFormError(e.message); } finally { setBusy(false); }
+  }
+  function exportJson() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify({ product: "WithLove", ...assessment }, null, 2)], { type: "application/json" }));
+    const a = document.createElement("a"); a.href = url; a.download = "withlove-assessment-" + assessment.result.id + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  const nav = [{ id: "assessment", label: "Overview", icon: LayoutDashboard }, { id: "journal", label: "Journal", icon: History }, { id: "guide", label: "Guide & privacy", icon: BookOpen }];
+  return <><a className="skip-link" href="#main">Skip to content</a><div className="app-shell">
+    <aside className="sidebar"><a className="brand" href="#main" onClick={() => navigate("assessment")}><div className="brand-symbol"><HeartPulse size={25} /></div><span>WithLove<span className="brand-subtitle">A little more heart.</span></span></a><div className="sidebar-body"><span className="nav-label">YOUR WORKSPACE</span><nav>{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => navigate(id)}><Icon size={18} />{label}{id === tab && <i className="nav-indicator" />}</button>)}</nav><div className="sidebar-note"><Heart size={22} /><h3>Care starts with curiosity.</h3><p>Get to know your inputs. Bring better questions to your next appointment.</p><button className="text-button" onClick={() => navigate("guide")}>Read the guide <ArrowRight size={14} /></button></div><div className="sidebar-bottom"><ShieldCheck size={16} /><span>Experimental prototype<br /><strong>For educational use</strong></span></div></div></aside>
+    <div className="main-shell"><header className="topbar"><div className="breadcrumb">My workspace <ChevronRight size={14} /><strong>{tab === "assessment" ? "Overview" : tab === "journal" ? "Journal" : "Guide"}</strong></div><div className="topbar-actions"><button className="emergency-link" onClick={() => { navigate("guide"); setTimeout(() => document.getElementById("emergency")?.scrollIntoView({ behavior: "smooth" }), 50); }}><TriangleAlert size={15} /><span>Emergency guidance</span></button>{user ? <><span className="user-email" title={user.email}>{user.email}</span><button className="icon-button" aria-label="Sign out" onClick={async () => { try { await post("/auth/logout", {}); setUser(null); reset(); } catch (e) { setError(e.message); } }}><LogOut size={18} /></button></> : <button className="button secondary small-button" onClick={() => setAuthOpen(true)}><UserRound size={15} />Sign in</button>}</div></header>
+      <main id="main" className="main-content"><div className="page-heading"><div><span className="eyebrow">{tab === "assessment" ? "A MOMENT FOR YOURSELF" : tab === "journal" ? "LOOK BACK, STAY INFORMED" : "KNOW WHAT YOU'RE EXPLORING"}</span><h1>{tab === "assessment" ? <>Your heart deserves<br className="mobile-break" /> a little attention<span className="teal">.</span></> : tab === "journal" ? "Your health journal." : "Clarity comes first."}</h1><p className="muted">{tab === "assessment" ? "Explore your health data. Understand the model. Start a better conversation." : tab === "journal" ? "Your inputs and experimental scores, all in one place." : "What WithLove does, where it stops, and how your data is handled."}</p></div>{tab !== "guide" && <button className="button primary" onClick={reset}><Plus size={17} />New assessment</button>}</div>
+      <div className="prototype-banner"><CircleHelp size={19} /><p><strong>Insight starts with honesty.</strong> This model is experimental and clinically unvalidated. Scores do not diagnose or rule out disease.</p><button className="inline-button" onClick={() => navigate("guide")}>Learn more <ArrowRight size={14} /></button></div>
+      {error && <><Alert>{error}</Alert><button className="text-button" onClick={load}>Retry connection</button></>}
+      {tab === "assessment" && <><div className="summary-grid"><div className="summary-card"><div className="summary-icon teal-bg"><Stethoscope size={21} /></div><div><span className="muted small">Assessment inputs</span><h3>26 parameters</h3><span className="muted small">Clinical + lifestyle</span></div></div><div className="summary-card"><div className="summary-icon blue-bg"><Activity size={21} /></div><div><span className="muted small">Model status</span><h3>{!health ? "Connecting…" : health.model_loaded ? "Ready to explore" : "Unavailable"}</h3><span className="muted small">Experimental · class {health?.model_class ?? "—"}</span></div></div><div className="summary-card"><div className="summary-icon purple-bg"><ShieldCheck size={21} /></div><div><span className="muted small">Your workspace</span><h3>{user ? "Private journal" : "Guest mode"}</h3><span className="muted small">{user ? "New assessments saved" : "No assessments saved"}</span></div></div></div>
+        <div className="assessment-layout"><div>{schema ? <AssessmentForm key={formVersion} schema={schema} form={form} setForm={setForm} onAssess={assess} busy={busy} user={user} onSignIn={() => setAuthOpen(true)} example={example} setExample={setExample} error={formError} /> : <section className="panel loading-panel">{error ? <><TriangleAlert size={25} /><h2>Unable to load the assessment</h2><button className="button secondary" onClick={load}>Retry connection</button></> : <><Spinner /><p>Loading your workspace…</p></>}</section>}</div><div className="right-column"><Visualization result={assessment?.result} /><div className="appointment-note"><div className="round-icon"><Heart size={20} /></div><div><h3>Real care is a conversation.</h3><p className="small muted">Your healthcare professional can put measurements in the context of your history and symptoms.</p></div></div></div></div>
+        <Results assessment={assessment} onPrint={() => window.print()} onExport={exportJson} /><Assistant key={user?.id || "guest"} health={health} assessment={assessment} onGuide={() => navigate("guide")} /></>}
+      {tab === "journal" && <Journal user={user} onSignIn={() => setAuthOpen(true)} refreshKey={refresh} onSessionExpired={sessionExpired} onRestore={item => { setAssessment(item); setForm(Object.fromEntries(Object.keys(EMPTY).map(k => [k, item.health_data[k]]))); setExample(false); navigate("assessment"); setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 100); }} onDeleteAccount={async () => { await api("/auth/account", { method: "DELETE" }); setUser(null); reset(); }} />}
+      {tab === "guide" && <Guide />}<footer className="footer"><span><Heart size={13} />WithLove · Made for informed conversations.</span><button className="text-button" onClick={() => navigate("guide")}>Limitations & privacy <ArrowRight size={13} /></button></footer>
+      </main></div></div>{authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSuccess={value => { setUser(value); setAuthOpen(false); setAssessment(null); setRefresh(v => v + 1); }} />}<PrintReport assessment={assessment} schema={schema} /></>;
+}

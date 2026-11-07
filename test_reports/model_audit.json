@@ -1,0 +1,21 @@
+{
+  "dataset_rows": 100000,
+  "dataset_columns": 30,
+  "clinical_target_rows": 1025,
+  "clinical_lifestyle_age_conflicts_among_labeled": 1012,
+  "clinical_sex_lifestyle_gender_conflicts_among_labeled": 506,
+  "missing_cells": 1385650,
+  "model_input_features": 28,
+  "features_after_imputation": 27,
+  "columns_empty_during_fit": [
+    "gender"
+  ],
+  "scaler_fit_samples": 820,
+  "forest_trees": 200,
+  "classes": [
+    0.0,
+    1.0
+  ],
+  "clinically_validated": false,
+  "note": "Dataset conflicts are direct observations. A row-wise merge of unrelated populations is a hypothesis, not established provenance."
+}
