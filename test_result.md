@@ -113,7 +113,7 @@ backend:
     status_history:
       - agent: "main"
         working: true
-        comment: "2026-11-07: 24 API tests passed, including real model parity, class ordering, zero preservation, account isolation, expiry, deletion and provider mocks."
+        comment: "2026-11-08: 31 API tests passed. Coverage includes session expiry, storage failures, private errors and rejection headers, plus sequential/concurrent submission retry protection, changed-input conflicts and account isolation."
 frontend:
   - task: "Assessment, reports, journal, guide and educational assistant"
     implemented: true
@@ -124,7 +124,7 @@ frontend:
     status_history:
       - agent: "main"
         working: true
-        comment: "2026-11-07: production compilation and 10 React DOM tests passed. Real-browser rendering, mobile layout, WebGL and PDF saving remain unverified because browser access was unavailable."
+        comment: "2026-11-08: 17 React DOM tests passed. Emergent layout now has glossy styling and light/dark/system appearance, tested for persistence and system changes. Submission retries retain their key. Real-browser visual/mobile/WebGL/PDF-save review remains unverified. Final production/HTTP results are in test_reports/product_verification.json."
 metadata:
   created_by: "main_agent"
   version: "2.0"

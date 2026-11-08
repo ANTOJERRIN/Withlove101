@@ -47,10 +47,20 @@ External AI receives questions and bounded conversation history when configured.
 
 ## Development and checks
 
+The Emergent UI is retained with glossy surfaces and light, dark, and system themes. Use the sun, moon, or monitor buttons in the header; only this appearance preference is stored in the browser. Print reports keep their light paper layout.
+
+Current reliability refinements include bounded API waits, protection against late assessment responses after reset/sign-in, explicit expired-session handling, private validation errors, and storage readiness at `/api/ready`. Signed-in predictions accept an optional `Idempotency-Key` header (8–100 letters, digits, hyphens or underscores). Retrying the same key and inputs returns the original saved assessment; reusing it with different inputs returns 409. The frontend retains the key for retries and starts a fresh submission after New assessment. Keys are scoped to the account and removed with their saved assessment.
+
     .venv\Scripts\python.exe -m pytest
     set CI=true
     npm.cmd --prefix frontend test -- --watchAll=false --runInBand
     npm.cmd --prefix frontend run build
+
+After building, verify the complete HTTP product flow using a separate server and disposable database:
+
+    .venv\Scripts\python.exe scripts\verify_product.py
+
+This checks the shipped assets, real-model predictions, accounts, login persistence, saved report snapshots, educational chat, access controls, and deletion without modifying the application database. External AI is disabled during this check. See [VERIFICATION.md](VERIFICATION.md) for coverage and remaining limits.
 
 Run the API with:
 

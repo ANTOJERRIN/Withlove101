@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-08",
+  "backend_tests": { "passed": 31 },
+  "frontend_tests": { "passed": 17 },
+  "themes": { "available": ["light", "dark", "system"], "preference_persistence": "tested", "main_text_pairs_minimum_contrast": 4.66, "visual_browser_review": "unverified" },
+  "production_build": "passed",
+  "http_product_flow": {
+    "status": "passed",
+    "checks": [
+      "Built frontend, JavaScript, CSS, favicon, heart asset and security headers",
+      "Real-model guest assessment, schema, invalid inputs and private journal access",
+      "Registration, cookie session, saved report snapshot, duplicate retry protection, logout and login persistence",
+      "Educational chat, origin protection, entry deletion and account cascade deletion"
+    ],
+    "database": "temporary; removed",
+    "ai_provider": "disabled for verification"
+  },
+  "running_app": {
+    "url": "http://127.0.0.1:8000",
+    "homepage_http": 200,
+    "readiness": "ready",
+    "assistant_mode": "educational"
+  },
+  "unverified": ["Real browser and mobile rendering", "WebGL interaction", "Browser PDF saving", "Live external AI", "Docker build", "Cloud deployment"],
+  "clinically_validated": false
+}
