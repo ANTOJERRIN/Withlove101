@@ -33,10 +33,13 @@ async function walkthrough() {
   await click(host.querySelector('[data-testid="predict-risk-btn"]'));
 }
 beforeEach(async () => {
+  localStorage.clear();
+  window.matchMedia = jest.fn(() => ({ matches: false, addEventListener: jest.fn(), removeEventListener: jest.fn() }));
   jest.useFakeTimers();
   global.fetch = jest.fn(route);
   global.IntersectionObserver = class { observe() {} disconnect() {} };
   window.scrollTo = jest.fn();
+  window.print = jest.fn();
   Element.prototype.scrollIntoView = jest.fn();
   HTMLDialogElement.prototype.showModal = jest.fn();
   HTMLDialogElement.prototype.close = jest.fn();
@@ -129,4 +132,108 @@ test("service failure has a retry path instead of endless loading", async () => 
   await act(async () => { root.unmount(); root = createRoot(host); root.render(<App />); });
   expect(host.textContent).toContain("Cannot reach WithLove");
   expect(button("Retry connection")).toBeTruthy();
+});
+
+test("reset ignores an assessment response still in flight", async () => {
+  let resolvePrediction;
+  fetch.mockImplementation(url => url.endsWith("/predict") ? new Promise(resolve => { resolvePrediction = resolve; }) : route(url));
+  await walkthrough();
+  await click(button("New assessment"));
+  await act(async () => resolvePrediction(await reply(exampleResult)));
+  expect(host.querySelector('[data-testid="risk-probability-value"]')).toBeNull();
+  expect(host.querySelector("#age").value).toBe("");
+});
+
+test("expired prediction session prompts sign in and preserves inputs", async () => {
+  fetch.mockImplementation(url => url.endsWith("/predict") ? reject(401, "Your session expired.") : route(url));
+  await walkthrough();
+  expect(host.textContent).toContain("Your session expired");
+  expect(host.querySelector('[data-testid="risk-probability-value"]')).toBeNull();
+  expect(host.querySelector("#bmi").value).toBe("24");
+});
+
+test("unresponsive prediction stops with a retryable timeout", async () => {
+  fetch.mockImplementation((url, options) => url.endsWith("/predict") ? new Promise((resolve, rejectRequest) => {
+    options.signal.addEventListener("abort", () => rejectRequest(new DOMException("Aborted", "AbortError")));
+  }) : route(url));
+  await walkthrough();
+  await act(async () => jest.advanceTimersByTime(40000));
+  expect(host.textContent).toContain("The service took too long");
+  expect(host.querySelector('[data-testid="predict-risk-btn"]').disabled).toBe(false);
+});
+
+test("account flow saves, reopens and removes a report through the UI", async () => {
+  const user = { id: "test-owner", email: "owner@example.test" };
+  let entries = [];
+  fetch.mockImplementation((url, options = {}) => {
+    if (url.endsWith("/auth/register") || url.endsWith("/auth/login")) return reply({ user });
+    if (url.endsWith("/auth/logout")) return reply({ ok: true });
+    if (url.endsWith("/predict")) {
+      const result = { ...exampleResult, saved: true };
+      entries = [{ result, health_data: JSON.parse(options.body) }];
+      return reply(result);
+    }
+    if (url.includes("/assessments?") && options.method !== "DELETE") return reply({ items: entries, total: entries.length });
+    if (url.endsWith("/assessments/sample-assessment") && options.method === "DELETE") { entries = []; return reply({ ok: true }); }
+    return route(url);
+  });
+  await click(button("Sign in"));
+  await click(button("New here? Create an account"));
+  await fill("#auth-email", user.email);
+  await fill("#auth-password", "test-password-123");
+  await act(async () => host.querySelector("dialog form").dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })));
+  expect(host.querySelector("dialog")).toBeNull();
+  await walkthrough();
+  expect(host.textContent).toContain("Saved to journal");
+  await click(button("Journal"));
+  expect(host.textContent).toContain("1 saved");
+  await click(button("View report "));
+  expect(host.querySelector('[data-testid="risk-probability-value"]').textContent).toBe("82.50%");
+  expect(host.querySelector("#sex").value).toBe("0");
+  await click(button("Print / PDF"));
+  expect(window.print).toHaveBeenCalled();
+  expect(host.querySelector(".print-report").textContent).toContain("Age (years)");
+  await click(button("Journal"));
+  await click(host.querySelector('button[aria-label^="Delete assessment"]'));
+  await click(button("Delete"));
+  expect(host.textContent).toContain("0 saved");
+  await click(host.querySelector('button[aria-label="Sign out"]'));
+  expect(button("Sign in")).toBeTruthy();
+  expect(host.querySelector('[data-testid="risk-probability-value"]')).toBeNull();
+});
+
+test("dark theme persists through navigation and remount", async () => {
+  await click(host.querySelector('button[aria-label="Dark theme"]'));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  expect(localStorage.getItem("withlove-theme")).toBe("dark");
+  await click(button("Journal"));
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  await act(async () => { root.unmount(); root = createRoot(host); root.render(<App />); });
+  expect(host.querySelector('button[aria-label="Dark theme"]').getAttribute("aria-pressed")).toBe("true");
+  await click(host.querySelector('button[aria-label="Light theme"]'));
+  expect(document.documentElement.dataset.theme).toBe("light");
+});
+
+test("system theme follows appearance changes and manual selection overrides it", async () => {
+  let change;
+  const media = { matches: false, addEventListener: (name, listener) => { change = listener; }, removeEventListener: jest.fn() };
+  window.matchMedia = jest.fn(() => media);
+  await click(host.querySelector('button[aria-label="Dark theme"]'));
+  await click(host.querySelector('button[aria-label="System theme"]'));
+  await act(async () => { media.matches = true; change(); });
+  expect(document.documentElement.dataset.theme).toBe("dark");
+  await click(host.querySelector('button[aria-label="Light theme"]'));
+  await act(async () => change());
+  expect(document.documentElement.dataset.theme).toBe("light");
+});
+
+test("retrying an assessment keeps its submission key", async () => {
+  let attempts = 0;
+  fetch.mockImplementation(url => url.endsWith("/predict") ? (++attempts === 1 ? reject(503, "Please retry.") : reply(exampleResult)) : route(url));
+  await walkthrough();
+  await click(host.querySelector('[data-testid="predict-risk-btn"]'));
+  const requests = fetch.mock.calls.filter(([url]) => url.endsWith("/predict"));
+  expect(requests).toHaveLength(2);
+  expect(requests[0][1].headers["Idempotency-Key"]).toBeTruthy();
+  expect(requests[1][1].headers["Idempotency-Key"]).toBe(requests[0][1].headers["Idempotency-Key"]);
 });

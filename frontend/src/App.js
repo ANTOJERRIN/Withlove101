@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Activity, ArrowDownToLine, ArrowRight, BookOpen, Check, ChevronLeft, ChevronRight, CircleHelp, Heart, HeartPulse, History, LayoutDashboard, LoaderCircle, LogOut, MessageCircle, Plus, Send, ShieldCheck, Stethoscope, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
+import { Activity, ArrowDownToLine, ArrowRight, Check, ChevronLeft, ChevronRight, CircleHelp, Heart, HeartPulse, History, LoaderCircle, LogOut, MessageCircle, Monitor, Moon, Send, ShieldCheck, Stethoscope, Sun, Trash2, TriangleAlert, UserRound, X } from "lucide-react";
+import useTheme from "./useTheme";
 import "./App.css";
+import "./emergent.css";
+import "./glossy.css";
 
 const Heart3D = lazy(() => import("./components/Heart3DVisualization"));
 const API = (process.env.REACT_APP_BACKEND_URL || "").replace(/\/$/, "") + "/api";
@@ -12,7 +15,11 @@ const Spinner = () => <LoaderCircle size={17} className="spin" />;
 const Alert = ({ children }) => <div className="alert" role="alert"><TriangleAlert size={18} /><span>{children}</span></div>;
 
 async function api(path, options = {}) {
-  const response = await fetch(API + path, { credentials: "include", ...options, headers: { "Content-Type": "application/json", ...options.headers } });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 40000);
+  let response;
+  try {
+    response = await fetch(API + path, { credentials: "include", ...options, signal: controller.signal, headers: { ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers } });
   let data;
   try { data = await response.json(); } catch { throw new Error("Unexpected service response. Please retry."); }
   if (!response.ok) {
@@ -20,6 +27,11 @@ async function api(path, options = {}) {
     const error = new Error(detail || "Service unavailable. Please retry."); error.status = response.status; throw error;
   }
   return data;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error("The service took too long to respond. Please retry.");
+    if (error instanceof TypeError) throw new Error("Cannot reach WithLove. Check your connection and retry.");
+    throw error;
+  } finally { clearTimeout(timeout); }
 }
 const post = (path, body) => api(path, { method: "POST", body: JSON.stringify(body) });
 
@@ -55,8 +67,8 @@ function Visualization({ result }) {
     const observer = new IntersectionObserver(entries => { if (entries.some(e => e.isIntersecting)) { setVisible(true); observer.disconnect(); } }, { rootMargin: "100px" });
     if (ref.current) observer.observe(ref.current); return () => observer.disconnect();
   }, []);
-  return <section className="panel visualization" ref={ref}>
-    <div className="panel-heading"><div><span className="eyebrow">A CLOSER LOOK</span><h2>Your heart, in perspective</h2></div><span className="pill dark">3D</span></div>
+  return <section className="panel visualization" id="visualization" ref={ref}>
+    <div className="panel-heading"><div><span className="eyebrow">A CLOSER LOOK</span><h2>Interactive Heart Visualization</h2></div><span className="pill dark">3D</span></div>
     <div className="heart-stage">{visible && <Suspense fallback={<div className="heart-placeholder"><Spinner /><p>Preparing your heart model…</p></div>}><Heart3D riskLevel={result?.risk_level} /></Suspense>}<div className="heart-caption"><i className={"status-dot " + (result?.risk_level || "neutral")} />{result ? LABELS[result.risk_level] + " band" : "Awaiting an assessment"}</div></div>
     <div className="legend"><span><i className="low" />≤40</span><span><i className="moderate" />&gt;40–70</span><span><i className="high" />&gt;70</span></div>
     <p className="small muted">Illustrative bands. Color and animation do not show your heart's condition or measured heartbeat. Drag to rotate.</p>
@@ -78,7 +90,7 @@ function AssessmentForm({ schema, form, setForm, onAssess, busy, user, onSignIn,
   }
   function submit(e) { e.preventDefault(); setValidation(""); setBad(""); if (["clinical_features", "lifestyle_features"].every(validate)) onAssess(); }
   return <section className="panel assessment-panel" id="assessment" ref={ref}>
-    <div className="panel-heading"><div><span className="eyebrow">01 / YOUR INPUTS</span><h2>Build your assessment</h2></div><span className="pill subtle">{completed}/26 fields</span></div>
+    <div className="panel-heading"><div><span className="eyebrow">01 / YOUR INPUTS</span><h2>Enter Your Health Data</h2></div><span className="pill subtle">{completed}/26 fields</span></div>
     <p className="muted small">Adults only. Use your medical records. If you don't know a test result, ask your healthcare professional.</p>
     <div className="form-tabs" role="tablist" aria-label="Assessment steps">{["clinical_features", "lifestyle_features"].map((group, i) => <button key={group} id={group + "-tab"} role="tab" aria-selected={step === group} aria-controls={group + "-panel"} onClick={() => setStep(group)}><span>{i + 1}</span>{i === 0 ? "Clinical data" : "Lifestyle & vitals"}</button>)}</div>
     <form onSubmit={submit} noValidate>
@@ -112,7 +124,7 @@ function Results({ assessment, onPrint, onExport }) {
 function Assistant({ health, assessment, onGuide }) {
   const [messages, setMessages] = useState([]); const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [share, setShare] = useState(false);
-  const [session] = useState(() => crypto.randomUUID()); const scroll = useRef(null);
+  const [session] = useState(() => window.crypto?.randomUUID?.() || "guest"); const scroll = useRef(null);
   useEffect(() => { if (scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight; }, [messages, busy]);
   async function send(e) {
     e.preventDefault(); const question = input.trim(); if (!question || busy) return;
@@ -174,12 +186,15 @@ function PrintReport({ assessment, schema }) {
 }
 
 export default function App() {
+  const [theme, setTheme] = useTheme();
   const [tab, setTab] = useState("assessment"); const [schema, setSchema] = useState(null);
   const [health, setHealth] = useState(null); const [user, setUser] = useState(null);
   const [authOpen, setAuthOpen] = useState(false); const [form, setForm] = useState({ ...EMPTY });
   const [assessment, setAssessment] = useState(null); const [example, setExample] = useState(false);
   const [busy, setBusy] = useState(false); const [error, setError] = useState(""); const [formError, setFormError] = useState(""); const [refresh, setRefresh] = useState(0); const [formVersion, setFormVersion] = useState(0);
-  const sessionExpired = useRef(() => { setUser(null); setError("Your session expired. Sign in again to view your journal."); }).current;
+  const assessmentRequest = useRef(0);
+  const submission = useRef(null);
+  const sessionExpired = useRef(() => { assessmentRequest.current += 1; setBusy(false); setUser(null); setAssessment(null); setError("Your session expired. Sign in again to view your journal."); }).current;
   async function load() {
     setError("");
     const results = await Promise.allSettled([api("/feature-info"), api("/health"), api("/auth/me")]);
@@ -189,22 +204,48 @@ export default function App() {
   }
   useEffect(() => { load(); }, []);
   function navigate(value) { setTab(value); window.scrollTo({ top: 0, behavior: "smooth" }); }
-  function reset() { setForm({ ...EMPTY }); setAssessment(null); setExample(false); setFormError(""); setError(""); setFormVersion(v => v + 1); navigate("assessment"); }
+  function reset() { assessmentRequest.current += 1; submission.current = null; setBusy(false); setForm({ ...EMPTY }); setAssessment(null); setExample(false); setFormError(""); setError(""); setFormVersion(v => v + 1); navigate("assessment"); }
   async function assess() {
     if (busy) return; setBusy(true); setFormError(""); setAssessment(null);
+    const requestId = ++assessmentRequest.current;
     const payload = { ...Object.fromEntries(Object.entries(form).map(([k, v]) => [k, Number(v)])), disease_risk: 0 };
-    try { const result = await post("/predict", payload); setAssessment({ result, health_data: payload }); setRefresh(v => v + 1); setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 50); }
-    catch (e) { setFormError(e.message); } finally { setBusy(false); }
+    const signature = JSON.stringify([user?.id, payload]);
+    if (submission.current?.signature !== signature) submission.current = { signature, key: window.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2) };
+    try { const result = await api("/predict", { method: "POST", body: JSON.stringify(payload), headers: { "Idempotency-Key": submission.current.key } }); if (requestId !== assessmentRequest.current) return; setAssessment({ result, health_data: payload }); setRefresh(v => v + 1); setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 50); }
+    catch (e) { if (requestId === assessmentRequest.current) { if (e.status === 401) sessionExpired(); setFormError(e.message); } } finally { if (requestId === assessmentRequest.current) setBusy(false); }
   }
   function exportJson() {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ product: "WithLove", ...assessment }, null, 2)], { type: "application/json" }));
     const a = document.createElement("a"); a.href = url; a.download = "withlove-assessment-" + assessment.result.id + ".json"; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  const nav = [{ id: "assessment", label: "Overview", icon: LayoutDashboard }, { id: "journal", label: "Journal", icon: History }, { id: "guide", label: "Guide & privacy", icon: BookOpen }];
-  return <><a className="skip-link" href="#main">Skip to content</a><div className="app-shell">
-    <aside className="sidebar"><a className="brand" href="#main" onClick={() => navigate("assessment")}><div className="brand-symbol"><HeartPulse size={25} /></div><span>WithLove<span className="brand-subtitle">A little more heart.</span></span></a><div className="sidebar-body"><span className="nav-label">YOUR WORKSPACE</span><nav>{nav.map(({ id, label, icon: Icon }) => <button key={id} className={tab === id ? "active" : ""} aria-current={tab === id ? "page" : undefined} onClick={() => navigate(id)}><Icon size={18} />{label}{id === tab && <i className="nav-indicator" />}</button>)}</nav><div className="sidebar-note"><Heart size={22} /><h3>Care starts with curiosity.</h3><p>Get to know your inputs. Bring better questions to your next appointment.</p><button className="text-button" onClick={() => navigate("guide")}>Read the guide <ArrowRight size={14} /></button></div><div className="sidebar-bottom"><ShieldCheck size={16} /><span>Experimental prototype<br /><strong>For educational use</strong></span></div></div></aside>
-    <div className="main-shell"><header className="topbar"><div className="breadcrumb">My workspace <ChevronRight size={14} /><strong>{tab === "assessment" ? "Overview" : tab === "journal" ? "Journal" : "Guide"}</strong></div><div className="topbar-actions"><button className="emergency-link" onClick={() => { navigate("guide"); setTimeout(() => document.getElementById("emergency")?.scrollIntoView({ behavior: "smooth" }), 50); }}><TriangleAlert size={15} /><span>Emergency guidance</span></button>{user ? <><span className="user-email" title={user.email}>{user.email}</span><button className="icon-button" aria-label="Sign out" onClick={async () => { try { await post("/auth/logout", {}); setUser(null); reset(); } catch (e) { setError(e.message); } }}><LogOut size={18} /></button></> : <button className="button secondary small-button" onClick={() => setAuthOpen(true)}><UserRound size={15} />Sign in</button>}</div></header>
-      <main id="main" className="main-content"><div className="page-heading"><div><span className="eyebrow">{tab === "assessment" ? "A MOMENT FOR YOURSELF" : tab === "journal" ? "LOOK BACK, STAY INFORMED" : "KNOW WHAT YOU'RE EXPLORING"}</span><h1>{tab === "assessment" ? <>Your heart deserves<br className="mobile-break" /> a little attention<span className="teal">.</span></> : tab === "journal" ? "Your health journal." : "Clarity comes first."}</h1><p className="muted">{tab === "assessment" ? "Explore your health data. Understand the model. Start a better conversation." : tab === "journal" ? "Your inputs and experimental scores, all in one place." : "What WithLove does, where it stops, and how your data is handled."}</p></div>{tab !== "guide" && <button className="button primary" onClick={reset}><Plus size={17} />New assessment</button>}</div>
+  function jumpTo(id) {
+    setTab("assessment");
+    setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 50);
+  }
+  return <><a className="skip-link" href="#main">Skip to content</a><div className="app-shell emergent-ui">
+    <div className="main-shell"><header className="topbar" data-testid="header">
+      <a className="brand" href="#main" onClick={() => navigate("assessment")}><Heart size={32} /><span>WithLove</span></a>
+      <nav className="header-nav" aria-label="Main navigation">
+        <button onClick={() => jumpTo("assessment")}>Health Data</button>
+        <button onClick={() => jumpTo("visualization")}>Visualization</button>
+        <button onClick={() => jumpTo("results")}>Results</button>
+        <button onClick={() => jumpTo("assistant")}>AI Assistant</button>
+        <button aria-current={tab === "journal" ? "page" : undefined} onClick={() => navigate("journal")}>Journal</button>
+        <button aria-current={tab === "guide" ? "page" : undefined} onClick={() => navigate("guide")}>Guide & privacy</button>
+      </nav>
+      <div className="topbar-actions"><button className="emergency-link" onClick={() => { navigate("guide"); setTimeout(() => document.getElementById("emergency")?.scrollIntoView({ behavior: "smooth" }), 50); }}><TriangleAlert size={15} /><span>Emergency guidance</span></button>{user ? <><span className="user-email" title={user.email}>{user.email}</span><button className="icon-button" aria-label="Sign out" onClick={async () => { try { await post("/auth/logout", {}); setUser(null); reset(); } catch (e) { setError(e.message); } }}><LogOut size={18} /></button></> : <button className="button secondary small-button" onClick={() => setAuthOpen(true)}><UserRound size={15} />Sign in</button>}</div>
+      <div className="theme-switch" role="group" aria-label="Color theme">{[{ id: "light", label: "Light theme", icon: Sun }, { id: "dark", label: "Dark theme", icon: Moon }, { id: "system", label: "System theme", icon: Monitor }].map(({ id, label, icon: Icon }) => <button type="button" key={id} title={label} aria-label={label} aria-pressed={theme === id} onClick={() => setTheme(id)}><Icon size={16} /></button>)}</div>
+    </header>
+    {tab === "assessment" && <section className="emergent-hero" data-testid="hero-section">
+      <svg className="hero-ecg" viewBox="0 0 1200 200" preserveAspectRatio="none" aria-hidden="true"><path d="M0,100 L200,100 L220,100 L240,60 L260,140 L280,100 L500,100 L520,100 L540,20 L560,180 L580,100 L800,100 L820,100 L840,60 L860,140 L880,100 L1100,100 L1120,100 L1140,20 L1160,180 L1180,100 L1200,100" /></svg>
+      <span className="hero-badge"><Activity size={14} />Experimental heart-model explorer</span>
+      <h1>Explore Your Heart Health<span>With Interactive 3D Visualization</span></h1>
+      <p>Explore clinical and lifestyle inputs, view the experimental model output, and bring better questions to your next appointment.</p>
+      <button className="button primary" data-testid="start-assessment-btn" onClick={() => jumpTo("assessment")}><Heart size={19} />Start Assessment</button>
+    </section>}
+      <main id="main" className="main-content">
+      {tab === "assessment" && <div className="assessment-toolbar"><span className="muted small">Clinical parameters · Lifestyle & vitals</span><button className="button secondary small-button" onClick={reset}>New assessment</button></div>}
+      {tab !== "assessment" && <div className="page-heading"><div><h1>{tab === "journal" ? "Your health journal." : "Clarity comes first."}</h1><p className="muted">{tab === "journal" ? "Your inputs and experimental scores, all in one place." : "What WithLove does, where it stops, and how your data is handled."}</p></div><button className="button primary" onClick={reset}>New assessment</button></div>}
       <div className="prototype-banner"><CircleHelp size={19} /><p><strong>Insight starts with honesty.</strong> This model is experimental and clinically unvalidated. Scores do not diagnose or rule out disease.</p><button className="inline-button" onClick={() => navigate("guide")}>Learn more <ArrowRight size={14} /></button></div>
       {error && <><Alert>{error}</Alert><button className="text-button" onClick={load}>Retry connection</button></>}
       {tab === "assessment" && <><div className="summary-grid"><div className="summary-card"><div className="summary-icon teal-bg"><Stethoscope size={21} /></div><div><span className="muted small">Assessment inputs</span><h3>26 parameters</h3><span className="muted small">Clinical + lifestyle</span></div></div><div className="summary-card"><div className="summary-icon blue-bg"><Activity size={21} /></div><div><span className="muted small">Model status</span><h3>{!health ? "Connecting…" : health.model_loaded ? "Ready to explore" : "Unavailable"}</h3><span className="muted small">Experimental · class {health?.model_class ?? "—"}</span></div></div><div className="summary-card"><div className="summary-icon purple-bg"><ShieldCheck size={21} /></div><div><span className="muted small">Your workspace</span><h3>{user ? "Private journal" : "Guest mode"}</h3><span className="muted small">{user ? "New assessments saved" : "No assessments saved"}</span></div></div></div>
@@ -212,5 +253,5 @@ export default function App() {
         <Results assessment={assessment} onPrint={() => window.print()} onExport={exportJson} /><Assistant key={user?.id || "guest"} health={health} assessment={assessment} onGuide={() => navigate("guide")} /></>}
       {tab === "journal" && <Journal user={user} onSignIn={() => setAuthOpen(true)} refreshKey={refresh} onSessionExpired={sessionExpired} onRestore={item => { setAssessment(item); setForm(Object.fromEntries(Object.keys(EMPTY).map(k => [k, item.health_data[k]]))); setExample(false); navigate("assessment"); setTimeout(() => document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }), 100); }} onDeleteAccount={async () => { await api("/auth/account", { method: "DELETE" }); setUser(null); reset(); }} />}
       {tab === "guide" && <Guide />}<footer className="footer"><span><Heart size={13} />WithLove · Made for informed conversations.</span><button className="text-button" onClick={() => navigate("guide")}>Limitations & privacy <ArrowRight size={13} /></button></footer>
-      </main></div></div>{authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSuccess={value => { setUser(value); setAuthOpen(false); setAssessment(null); setRefresh(v => v + 1); }} />}<PrintReport assessment={assessment} schema={schema} /></>;
+      </main></div></div>{authOpen && <AuthDialog onClose={() => setAuthOpen(false)} onSuccess={value => { assessmentRequest.current += 1; setBusy(false); setUser(value); setAuthOpen(false); setAssessment(null); setRefresh(v => v + 1); }} />}<PrintReport assessment={assessment} schema={schema} /></>;
 }

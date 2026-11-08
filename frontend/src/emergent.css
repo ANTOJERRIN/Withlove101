@@ -1,0 +1,64 @@
+/* Original Emergent palette and landing-page layout, applied to the working product. */
+:root{--ink:#0f172a;--muted:#64748b;--teal:#0d9488;--line:#e2e8f0;--paper:#f8fafc;--lower:#22c55e;--middle:#ca8a04;--higher:#ef4444}
+.emergent-ui{display:block}
+.emergent-ui .main-shell{margin-left:0}
+.emergent-ui .topbar{height:auto;min-height:80px;padding:16px max(24px,calc((100vw - 1280px)/2));gap:24px;position:sticky;top:0;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(16px)}
+.emergent-ui .brand{color:var(--ink);font-size:23px;letter-spacing:-.025em;white-space:nowrap}
+.emergent-ui .brand>svg{color:#ef4444}
+.header-nav{display:flex;align-items:center;justify-content:center;gap:22px;flex-wrap:wrap}
+.header-nav button{border:0;background:none;color:#475569;font-size:13px;font-weight:500;padding:5px 0}
+.header-nav button:hover,.header-nav button[aria-current=page]{color:var(--teal)}
+.emergent-ui .topbar-actions{gap:14px}
+.emergent-ui .emergency-link{color:#dc2626;border:1px solid #fca5a5;border-radius:8px;padding:9px;font-size:11px}
+.emergent-hero{position:relative;overflow:hidden;text-align:center;padding:80px 24px;background:linear-gradient(135deg,rgba(15,23,42,.03),rgba(13,148,136,.08))}
+.emergent-hero>*:not(svg){position:relative}
+.hero-ecg{position:absolute;inset:0;width:100%;height:100%;opacity:.1;pointer-events:none}
+.hero-ecg path{fill:none;stroke:#0d9488;stroke-width:2;stroke-dasharray:1600;animation:draw-ecg 8s linear infinite}
+@keyframes draw-ecg{from{stroke-dashoffset:1600}to{stroke-dashoffset:-1600}}
+.hero-badge{display:inline-flex;align-items:center;gap:7px;background:#ccfbf1;color:#0f766e;font-size:12px;padding:6px 14px;border-radius:999px;margin-bottom:24px;font-weight:600}
+.emergent-hero h1{font-size:clamp(32px,4.2vw,56px);font-weight:700;line-height:1.16;letter-spacing:-.035em;max-width:1000px;margin:auto}
+.emergent-hero h1 span{display:block;color:var(--teal);margin-top:8px}
+.emergent-hero p{font-size:17px;line-height:1.8;max-width:680px;margin:24px auto 30px;color:#64748b}
+.emergent-hero .button{padding:14px 30px;font-size:15px}
+.emergent-ui .main-content{max-width:1280px;padding:40px 24px 12px}
+.assessment-toolbar{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:20px}
+.emergent-ui .prototype-banner{background:#f0fdfa;border-color:#ccfbf1;color:#475569;font-size:12px}
+.emergent-ui .prototype-banner strong{color:#0f766e}
+.emergent-ui .summary-grid{margin:28px auto 44px;gap:24px}
+.emergent-ui .summary-card{padding:24px;border-radius:16px}
+.emergent-ui .assessment-layout{display:flex;flex-direction:column;gap:48px}
+.emergent-ui .assessment-layout>div{width:100%}
+.emergent-ui .assessment-layout>div:first-child{max-width:1024px;margin:auto}
+.emergent-ui .panel{border-radius:16px;padding:32px;box-shadow:0 4px 12px rgba(15,23,42,.04)}
+.emergent-ui .panel h2{font-size:25px;font-weight:700}
+.emergent-ui .field-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.emergent-ui .field label{font-size:13px;color:#334155;margin-bottom:9px}
+.emergent-ui input,.emergent-ui select{height:44px;font-size:13px;border-color:#e2e8f0;color:#334155;border-radius:8px}
+.emergent-ui input:focus,.emergent-ui select:focus{outline:2px solid #99f6e4;border-color:#0d9488}
+.emergent-ui .form-tabs{background:#f1f5f9;margin:28px 0;padding:5px}
+.emergent-ui .form-tabs button{font-size:13px;padding:12px}
+.emergent-ui .form-tabs button span{background:#e2e8f0}
+.emergent-ui .form-tabs button[aria-selected=true] span{background:#ccfbf1;color:#0f766e}
+.emergent-ui .form-footnote,.emergent-ui .form-actions .text-button{font-size:12px}
+.emergent-ui .button{border-radius:8px;font-size:13px}
+.emergent-ui .secondary{color:#475569}
+.emergent-ui .primary:hover{background:#0f766e}
+.emergent-ui .right-column{max-width:1024px;margin:auto;gap:20px}
+.emergent-ui .heart-stage{height:440px;background:radial-gradient(ellipse,#e2e8f0,#f1f5f9 60%,#f8fafc)}
+.emergent-ui .heart-stage:before{background-image:radial-gradient(#64748b30 .7px,transparent .7px)}
+.emergent-ui .appointment-note{background:#f0fdfa;border-color:#ccfbf1}
+.emergent-ui .round-icon,.emergent-ui .teal-bg{background:#ccfbf1;color:#0f766e}
+.emergent-ui .assistant-panel{max-width:900px;margin:48px auto}
+.emergent-ui .assistant-panel>.panel-heading{background:linear-gradient(90deg,#0d9488,#0f766e);padding:24px;margin:-32px -32px 20px;border-radius:16px 16px 0 0;color:#fff}
+.emergent-ui .assistant-panel .panel-heading .muted{color:#e0f2f1}
+.emergent-ui .chat-message.assistant{background:#0f766e;color:#fff}
+.emergent-ui .chat-message.assistant .chat-role,.emergent-ui .chat-message.assistant a{color:#ccfbf1}
+.emergent-ui .chat-message.user{background:#f1f5f9;color:#0f172a}
+.emergent-ui .results-panel,.emergent-ui .results-empty{max-width:1024px;margin:48px auto}
+.emergent-ui section[id]{scroll-margin-top:120px}
+.emergent-ui .footer{font-size:12px;padding:30px 0}
+@media(max-width:1100px){.emergent-ui .topbar{flex-wrap:wrap;gap:15px}.header-nav{order:3;width:100%;gap:24px}.emergent-ui .topbar-actions{margin-left:auto}.emergent-ui section[id]{scroll-margin-top:160px}}
+@media(max-width:700px){.emergent-ui .topbar{padding:14px 18px}.header-nav{gap:8px 20px;justify-content:flex-start}.header-nav button{font-size:12px}.emergent-hero{padding:54px 20px}.emergent-hero p{font-size:15px}.emergent-ui .main-content{padding:28px 16px 12px}.emergent-ui .summary-grid{gap:8px;margin-bottom:28px}.emergent-ui .summary-card{padding:12px}.emergent-ui .panel{padding:22px 18px}.emergent-ui .panel h2{font-size:21px}.emergent-ui .field-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 14px}.emergent-ui .field label{font-size:12px}.emergent-ui .heart-stage{height:330px}.emergent-ui .assistant-panel>.panel-heading{margin:-22px -18px 20px;padding:22px 18px}.emergent-ui .form-tabs button{font-size:12px}.emergent-ui .topbar-actions{gap:8px}.emergent-ui .emergency-link{padding:8px}.emergent-ui .small-button{font-size:11px}}
+@media(max-width:380px){.emergent-ui .field-grid{grid-template-columns:1fr}.emergent-ui .form-actions{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.hero-ecg path{animation:none}}
+@media print{.emergent-ui{display:none!important}}
