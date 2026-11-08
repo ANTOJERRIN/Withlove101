@@ -198,3 +198,91 @@ def test_pagination_validation_and_schema(client):
     assert client.get("/api/assessments?offset=-1").status_code == 422
     schema = client.get("/api/feature-info").json()
     assert len(schema["clinical_features"]) + len(schema["lifestyle_features"]) == 26
+
+
+def test_expired_session_cannot_silently_create_guest_assessment(client):
+    account(client)
+    with server.database() as conn:
+        conn.execute("UPDATE sessions SET expires_at=?", (time.time() - 1,))
+    response = client.post("/api/predict", json=SAMPLE)
+    assert response.status_code == 401
+    assert "Max-Age=0" in response.headers["set-cookie"]
+    assert client.post("/api/predict", json=SAMPLE).json()["saved"] is False
+
+
+def test_readiness_checks_model_and_storage(client, monkeypatch, tmp_path):
+    assert client.get("/api/ready").json() == {"status": "ready"}
+    monkeypatch.setattr(server, "DB_PATH", tmp_path / "uninitialized.sqlite3")
+    assert client.get("/api/ready").status_code == 503
+    monkeypatch.setattr(server, "model", None)
+    assert client.get("/api/ready").status_code == 503
+
+
+def test_validation_errors_do_not_echo_private_inputs(client):
+    response = client.post("/api/auth/register", json={"email": "private-address-invalid", "password": "secret"})
+    assert response.status_code == 422
+    assert "private-address-invalid" not in response.text
+    assert "secret" not in response.text
+    assert all("input" not in error and "ctx" not in error for error in response.json()["detail"])
+    assert client.post("/api/predict", json={**SAMPLE, "disease_risk": 1}).status_code == 422
+
+
+def test_storage_failure_is_retryable_and_rejections_have_headers(client, monkeypatch, tmp_path):
+    response = client.post("/api/chat", json={"message": "Hello"}, headers={"Origin": "https://untrusted.example"})
+    assert response.status_code == 403
+    assert response.headers["cache-control"] == "no-store"
+    assert response.headers["x-content-type-options"] == "nosniff"
+    monkeypatch.setattr(server, "DB_PATH", tmp_path / "missing-directory" / "private.sqlite3")
+    response = client.post("/api/auth/register", json={"email": "owner@example.test", "password": "test-password-123"})
+    assert response.status_code == 503
+    assert "private.sqlite3" not in response.text
+
+
+def test_submission_retry_replays_saved_assessment_and_rejects_changed_inputs(client):
+    account(client)
+    headers = {"Idempotency-Key": "submission-retry-123"}
+    first = client.post("/api/predict", json=SAMPLE, headers=headers)
+    retry = client.post("/api/predict", json=SAMPLE, headers=headers)
+    assert first.status_code == retry.status_code == 200
+    assert first.json() == retry.json()
+    assert client.get("/api/assessments").json()["total"] == 1
+    assert client.post("/api/predict", json={**SAMPLE, "age": 46}, headers=headers).status_code == 409
+    client.delete("/api/assessments/" + first.json()["id"])
+    with server.database() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM assessment_requests").fetchone()[0] == 0
+
+
+def test_submission_keys_are_account_scoped_and_guest_results_are_not_stored(client):
+    headers = {"Idempotency-Key": "submission-shared-key"}
+    assert client.post("/api/predict", json=SAMPLE, headers=headers).json()["saved"] is False
+    with server.database() as conn:
+        assert conn.execute("SELECT COUNT(*) FROM assessment_requests").fetchone()[0] == 0
+    account(client)
+    first = client.post("/api/predict", json=SAMPLE, headers=headers).json()
+    client.post("/api/auth/logout")
+    account(client, "other@example.test")
+    other = client.post("/api/predict", json=SAMPLE, headers=headers).json()
+    assert first["id"] != other["id"]
+    assert client.get("/api/assessments").json()["total"] == 1
+    assert client.post("/api/predict", json=SAMPLE, headers={"Idempotency-Key": "bad"}).status_code == 422
+
+
+def test_concurrent_submission_retries_commit_one_report(client, monkeypatch):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+    account(client)
+    barrier = threading.Barrier(2)
+    replay = server.replay_assessment
+    def synchronized_replay(*args):
+        result = replay(*args)
+        if result is None:
+            barrier.wait(timeout=10)
+        return result
+    monkeypatch.setattr(server, "replay_assessment", synchronized_replay)
+    def submit():
+        return client.post("/api/predict", json=SAMPLE, headers={"Idempotency-Key": "concurrent-submission"})
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        responses = list(pool.map(lambda _: submit(), range(2)))
+    assert all(response.status_code == 200 for response in responses)
+    assert responses[0].json()["id"] == responses[1].json()["id"]
+    assert client.get("/api/assessments").json()["total"] == 1

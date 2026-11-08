@@ -10,6 +10,7 @@ import json
 import logging
 import os
 import pickle
+import re
 import secrets
 import sqlite3
 import threading
@@ -21,6 +22,8 @@ from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -69,7 +72,7 @@ class HealthData(BaseModel):
     diastolic_bp: int = Field(ge=40, le=150)
     cholesterol_level: float = Field(ge=100, le=600)
     family_history: int = Field(ge=0, le=1)
-    disease_risk: int = Field(default=0, ge=0, le=1)
+    disease_risk: Literal[0] = 0
 
     @model_validator(mode="after")
     def check_pressure(self):
@@ -143,6 +146,13 @@ def init_db():
         CREATE TABLE IF NOT EXISTS assessments (id TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE, created_at TEXT NOT NULL, health_data TEXT NOT NULL, result TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS assessments_owner_time ON assessments(user_id, created_at DESC);
         CREATE INDEX IF NOT EXISTS session_expiry ON sessions(expires_at);
+        CREATE TABLE IF NOT EXISTS assessment_requests (
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            request_key TEXT NOT NULL,
+            input_hash TEXT NOT NULL,
+            assessment_id TEXT NOT NULL REFERENCES assessments(id) ON DELETE CASCADE,
+            PRIMARY KEY (user_id, request_key)
+        );
         """)
 
 
@@ -171,8 +181,23 @@ async def lifespan(app):
 
 
 app = FastAPI(title="WithLove", version="1.0.0", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, exc: RequestValidationError):
+    # Never echo submitted passwords, medical values or chat content into errors.
+    errors = [{"loc": error["loc"], "msg": error["msg"], "type": error["type"]} for error in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
+@app.exception_handler(sqlite3.DatabaseError)
+async def storage_error(request: Request, exc: sqlite3.DatabaseError):
+    log.error("Assessment storage operation failed: %s", type(exc).__name__)
+    return JSONResponse(status_code=503, content={"detail": "Account storage is temporarily unavailable. Please retry."})
+
+
 app.add_middleware(GZipMiddleware, minimum_size=1000)
-app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=True, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type"])
+app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=True, allow_methods=["GET", "POST", "DELETE"], allow_headers=["Content-Type", "Idempotency-Key"])
 rate_buckets = {}
 rate_lock = threading.Lock()
 
@@ -211,6 +236,11 @@ async def request_guards(request: Request, call_next):
                 rate_buckets[key] = (start, count + 1)
             if count >= limit:
                 return Response('{"detail":"Too many requests. Try again in one minute."}', status_code=429, headers={"Retry-After": "60"}, media_type="application/json")
+    return await call_next(request)
+
+
+@app.middleware("http")
+async def response_headers(request: Request, call_next):
     response = await call_next(request)
     if request.url.path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
@@ -225,12 +255,14 @@ async def request_guards(request: Request, call_next):
     return response
 
 
-def current_user(request: Request):
+def current_user(request: Request, response: Response):
     token = request.cookies.get(COOKIE)
     if not token:
         return None
     with database() as conn:
         row = conn.execute("SELECT u.id,u.email FROM users u JOIN sessions s ON s.user_id=u.id WHERE s.token_hash=? AND s.expires_at>?", (hashlib.sha256(token.encode()).hexdigest(), time.time())).fetchone()
+    if not row:
+        response.delete_cookie(COOKIE, path="/")
     return dict(row) if row else None
 
 
@@ -342,13 +374,47 @@ def health():
     return {"status": "ok" if model is not None else "degraded", "model_loaded": model is not None, "model_class": MODEL_CLASS, "clinically_validated": False, "notice": MODEL_NOTICE, "chat_mode": chat_mode(), "risk_bands": {"low_max": 40, "moderate_max": 70}}
 
 
+@app.get("/api/ready")
+def ready():
+    if model is None:
+        raise HTTPException(503, "Prediction model is unavailable.")
+    try:
+        with database() as conn:
+            conn.execute("SELECT id FROM users LIMIT 1").fetchone()
+    except sqlite3.Error:
+        raise HTTPException(503, "Assessment storage is unavailable.")
+    return {"status": "ready"}
+
+
 @app.get("/api/feature-info")
 def feature_info():
     return {**FIELDS, "notice": "Legacy test-code labels are unverified. Use only for exploring the supplied model, not clinical decisions."}
 
 
+def replay_assessment(user_id, request_key, input_hash):
+    with database() as conn:
+        row = conn.execute("SELECT r.input_hash,a.result FROM assessment_requests r JOIN assessments a ON a.id=r.assessment_id WHERE r.user_id=? AND r.request_key=?", (user_id, request_key)).fetchone()
+    if row:
+        if row["input_hash"] != input_hash:
+            raise HTTPException(409, "This submission key was already used with different inputs. Start a new assessment.")
+        return json.loads(row["result"])
+    return None
+
+
 @app.post("/api/predict")
-def predict_risk(data: HealthData, user=Depends(current_user)):
+def predict_risk(data: HealthData, request: Request, user=Depends(current_user)):
+    if request.cookies.get(COOKIE) and user is None:
+        expired = Response()
+        expired.delete_cookie(COOKIE, path="/")
+        raise HTTPException(401, "Your session expired. Sign in again before saving an assessment, or retry as a guest.", headers={"Set-Cookie": expired.headers["set-cookie"]})
+    request_key = request.headers.get("idempotency-key")
+    if request_key is not None and not re.fullmatch(r"[A-Za-z0-9_-]{8,100}", request_key):
+        raise HTTPException(422, "Invalid submission key.")
+    input_hash = hashlib.sha256(json.dumps(data.model_dump(), sort_keys=True).encode()).hexdigest()
+    if user and request_key:
+        replay = replay_assessment(user["id"], request_key, input_hash)
+        if replay is not None:
+            return replay
     if model is None:
         raise HTTPException(503, "Prediction model is unavailable. No assessment has been generated.")
     values = data.model_dump()
@@ -367,8 +433,18 @@ def predict_risk(data: HealthData, user=Depends(current_user)):
     score = round(probability * 100, 2)
     result = {"id": str(uuid.uuid4()), "created_at": datetime.now(timezone.utc).isoformat(), "risk_level": classify_risk(score / 100), "probability": score, "health_status": MODEL_NOTICE, "recommendations": get_recommendations(data), "model_class": MODEL_CLASS, "clinically_validated": False, "saved": user is not None}
     if user:
-        with database() as conn:
-            conn.execute("INSERT INTO assessments VALUES(?,?,?,?,?)", (result["id"], user["id"], result["created_at"], data.model_dump_json(), json.dumps(result)))
+        try:
+            with database() as conn:
+                conn.execute("INSERT INTO assessments VALUES(?,?,?,?,?)", (result["id"], user["id"], result["created_at"], data.model_dump_json(), json.dumps(result)))
+                if request_key:
+                    conn.execute("INSERT INTO assessment_requests VALUES(?,?,?,?)", (user["id"], request_key, input_hash, result["id"]))
+        except sqlite3.IntegrityError:
+            # A concurrent retry may commit first. Roll back the duplicate before replaying.
+            if request_key:
+                replay = replay_assessment(user["id"], request_key, input_hash)
+                if replay is not None:
+                    return replay
+            raise
     return result
 
 
